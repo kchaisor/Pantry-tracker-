@@ -20,6 +20,7 @@ interface SettingsProps {
   onSyncNow: () => void
   onAlertPrefs: (prefs: AlertPrefs) => void
   onClose: () => void
+  hosted?: boolean
   onReplace: (items: PantryItem[]) => Promise<void>
   onMerge: (items: PantryItem[]) => Promise<void>
 }
@@ -32,6 +33,7 @@ export function Settings({
   onSyncNow,
   onAlertPrefs,
   onClose,
+  hosted = false,
   onReplace,
   onMerge,
 }: SettingsProps) {
@@ -151,6 +153,16 @@ export function Settings({
         </header>
 
         <div className="settings-body">
+          {hosted ? (
+            <section className="settings-block">
+              <h3>Test database</h3>
+              <p>
+                This copy stores the shared pantry in the Grok Build database. Google Sheet sync is
+                off, so nothing is written back to the sheet.
+              </p>
+            </section>
+          ) : (
+          <>
           <section className="settings-block warning-block">
             <h3>Safari can erase this pantry</h3>
             <p>
@@ -216,6 +228,8 @@ export function Settings({
               <p className="form-error">{syncState.lastError}</p>
             ) : null}
           </section>
+          </>
+          )}
 
           <section className="settings-block">
             <h3>Backup</h3>
