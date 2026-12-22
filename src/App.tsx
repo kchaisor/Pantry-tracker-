@@ -10,7 +10,6 @@ import { ItemEditor } from './components/ItemEditor.tsx'
 import { NeedsAttentionStrip } from './components/NeedsAttentionStrip.tsx'
 import { PostScanSheet } from './components/PostScanSheet.tsx'
 import { Settings } from './components/Settings.tsx'
-import { SignInScreen } from './components/SignInScreen.tsx'
 import { Toast } from './components/Toast.tsx'
 import { Welcome } from './components/Welcome.tsx'
 import { CATEGORIES, INSTALL_HINT_KEY, WELCOME_KEY } from './constants.ts'
@@ -38,7 +37,6 @@ import {
 import { isLowStock } from './lib/stock.ts'
 import { applyTheme, isStandalone, readThemeMode } from './lib/theme.ts'
 import { readViewMode, writeViewMode, type PantryViewMode } from './lib/viewPrefs.ts'
-import type { HostedSession } from './lib/hosted/types.ts'
 import type { AlertPrefs, ItemDraft, RecentItem, SortMode, StockFilter, ThemeMode } from './types.ts'
 
 const hosted = import.meta.env.VITE_HOSTED === 'true'
@@ -72,7 +70,6 @@ interface PostScanState {
 export default function App() {
   const pantry = usePantry()
   const sheetSync = useSheetSync(pantry.refreshFromSync)
-  const [gate, setGate] = useState<HostedSession | null>(null)
 
   const { setLocalChangeHandler } = pantry
   const { scheduleSync } = sheetSync
@@ -81,30 +78,6 @@ export default function App() {
     setLocalChangeHandler(scheduleSync)
     return () => setLocalChangeHandler(null)
   }, [setLocalChangeHandler, scheduleSync])
-
-  useEffect(() => {
-    if (!hosted) return
-    let cancel = false
-    void fetch('/api/session', { credentials: 'same-origin' })
-      .then((res) => res.json())
-      .then((body: HostedSession) => {
-        if (!cancel) setGate(body)
-      })
-      .catch(() => {
-        if (!cancel) {
-          setGate({
-            state: 'signed-out',
-            email: '',
-            name: '',
-            devSignIn: false,
-            allowlistConfigured: false,
-          })
-        }
-      })
-    return () => {
-      cancel = true
-    }
-  }, [])
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
@@ -450,22 +423,6 @@ export default function App() {
     } else {
       setShowSettings(true)
     }
-  }
-
-  if (hosted && gate?.state !== 'ok') {
-    return (
-      <SignInScreen
-        loading={!gate}
-        state={gate?.state === 'forbidden' ? 'forbidden' : 'signed-out'}
-        devSignIn={Boolean(gate?.devSignIn)}
-        allowlistConfigured={Boolean(gate?.allowlistConfigured)}
-        onDevSignIn={() => {
-          void fetch('/api/dev-sign-in', { method: 'POST', credentials: 'same-origin' }).then(() => {
-            window.location.reload()
-          })
-        }}
-      />
-    )
   }
 
   return (

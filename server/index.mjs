@@ -1,5 +1,4 @@
 import { createServer } from 'node:http'
-import { getIdentity } from '../cursor/identity.ts'
 import { ensureReady, handleApi } from './app.mjs'
 import { serveDist } from './static.mjs'
 
@@ -9,8 +8,7 @@ const host = '0.0.0.0'
 const server = createServer(async (req, res) => {
   const request = requestFromNode(req)
   try {
-    const identity = await getIdentity(request)
-    const api = await handleApi(request, identity)
+    const api = await handleApi(request)
     const response = api ?? (request.method === 'GET' ? await serveDist(new URL(request.url).pathname) : null)
     if (!response) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })

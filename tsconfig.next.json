@@ -28,8 +28,7 @@
     ".next/types/**/*.ts",
     "app/**/*.js",
     "app/**/*.ts",
-    "server/**/*.ts",
-    "cursor/**/*.ts"
+    "server/**/*.ts"
   ],
   "exclude": [
     "node_modules"

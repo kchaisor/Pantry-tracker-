@@ -29,18 +29,3 @@ export interface ImportMapping {
   sourceCount: number
   items: PantryItem[]
 }
-
-export type PantryAccess = 'signed-out' | 'forbidden' | 'ok'
-
-export interface HostedViewer {
-  email: string
-  name: string
-}
-
-export interface HostedSession {
-  state: PantryAccess
-  email: string
-  name: string
-  devSignIn: boolean
-  allowlistConfigured: boolean
-}

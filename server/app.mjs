@@ -1,35 +1,17 @@
-import { authorizeViewer, parseAllowlist } from '../src/lib/hosted/allowlist.ts'
 import { importSheetItems } from '../src/lib/hosted/importMap.ts'
 import { resolveSheetGetUrl } from '../src/lib/hosted/sheetSource.ts'
 import { normalizeItem } from '../src/lib/backup.ts'
 import { applyMigrations, openDatabase } from './db.mjs'
 
-const DEV_COOKIE = 'pantry_dev'
-
 let databasePromise = null
 let readyPromise = null
 let importSummary = { sourceCount: 0, importedCount: 0 }
 
-export function devAuthEnabled() {
-  if (process.env.PANTRY_DEV_AUTH !== '1') return false
-  if (process.env.CURSOR_APP_ID || process.env.VERCEL) return false
-  return true
-}
-
-function json(body, status = 200, extraHeaders = {}) {
+function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders },
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
   })
-}
-
-function readCookie(request, name) {
-  const raw = request.headers.get('cookie') ?? ''
-  for (const part of raw.split(';')) {
-    const [key, ...rest] = part.trim().split('=')
-    if (key === name) return decodeURIComponent(rest.join('='))
-  }
-  return ''
 }
 
 async function database() {
@@ -161,30 +143,6 @@ async function seedIfEmpty() {
   return importSummary
 }
 
-async function viewerFrom(request, identity) {
-  if (devAuthEnabled() && readCookie(request, DEV_COOKIE) === '1') {
-    return {
-      email: process.env.PANTRY_DEV_EMAIL?.trim() || 'dev-viewer@localhost',
-      name: 'Dev viewer',
-    }
-  }
-  if (!identity?.verified || identity.kind !== 'person') return null
-  return { email: identity.email ?? '', name: identity.name ?? '' }
-}
-
-function sessionBody(viewer) {
-  const allowlistConfigured = parseAllowlist(process.env.PANTRY_ALLOWLIST).length > 0
-  const state = authorizeViewer(viewer, process.env.PANTRY_ALLOWLIST)
-  return {
-    state,
-    email: state === 'signed-out' ? '' : viewer?.email ?? '',
-    name: state === 'signed-out' ? '' : viewer?.name ?? '',
-    devSignIn: devAuthEnabled(),
-    allowlistConfigured,
-    import: importSummary,
-  }
-}
-
 async function listItems(db) {
   const result = await db.query(
     'select * from pantry_items order by updated_at desc',
@@ -192,36 +150,17 @@ async function listItems(db) {
   return result.rows.map(rowToItem)
 }
 
-export async function handleApi(request, identity) {
+export async function handleApi(request) {
   const url = new URL(request.url)
   const path = url.pathname.replace(/\/$/, '') || '/'
   if (!path.startsWith('/api/')) return null
 
-  if (path === '/api/dev-sign-in' && request.method === 'POST') {
-    if (!devAuthEnabled()) return json({ ok: false, error: 'Not found' }, 404)
-    return json(
-      { ok: true },
-      200,
-      { 'Set-Cookie': `${DEV_COOKIE}=1; HttpOnly; Path=/; SameSite=Lax` },
-    )
-  }
-
-  let viewer = null
   try {
     await ensureReady()
-    viewer = await viewerFrom(request, identity)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Pantry database failed'
     return json({ ok: false, error: message }, 500)
   }
-
-  if (path === '/api/session' && request.method === 'GET') {
-    return json(sessionBody(viewer))
-  }
-
-  const access = authorizeViewer(viewer, process.env.PANTRY_ALLOWLIST)
-  if (access === 'signed-out') return json({ ok: false, error: 'Sign in required' }, 401)
-  if (access !== 'ok') return json({ ok: false, error: 'Not on the pantry allowlist' }, 403)
 
   const db = await database()
 
