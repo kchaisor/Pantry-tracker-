@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { getIdentity } from './cursor/identity.ts'
+import { getIdentity } from '../cursor/identity.ts'
 import { ensureReady, handleApi } from './app.mjs'
 import { serveDist } from './static.mjs'
 

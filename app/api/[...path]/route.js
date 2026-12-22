@@ -1,4 +1,4 @@
-import { getIdentity } from '../../../server/cursor/identity.ts'
+import { getIdentity } from '../../../cursor/identity.ts'
 import { handleApi } from '../../../server/app.mjs'
 
 export const runtime = 'nodejs'
