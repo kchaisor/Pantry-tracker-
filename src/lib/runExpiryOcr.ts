@@ -1,5 +1,7 @@
 import { bestExpiryFromText } from './expiryDateParse.ts'
 import { getTesseractBrowserAssetUrls } from './expiryOcrAssets.ts'
+import hashes from './ocrAssetHashes.json'
+import { fetchVerifiedOcrAsset } from './verifyOcrAsset.ts'
 
 export type ExpiryOcrResult =
   | { status: 'ok'; best: string; alternatives: string[]; rawText: string }
@@ -16,6 +18,13 @@ async function getTesseractWorker(): Promise<import('tesseract.js').Worker> {
   if (tessWorkerSingleton) return tessWorkerSingleton
   const { createWorker, OEM } = await import('tesseract.js')
   const { workerPath, corePath, langPath } = getTesseractBrowserAssetUrls()
+  await fetchVerifiedOcrAsset(workerPath, 'vendor/tesseract/worker.min.js')
+  await fetchVerifiedOcrAsset(`${langPath}/eng.traineddata.gz`, 'vendor/tesseract/eng.traineddata.gz')
+  for (const relative of Object.keys(hashes)) {
+    if (!relative.startsWith('vendor/tesseract/tesseract-core')) continue
+    const name = relative.slice('vendor/tesseract/'.length)
+    await fetchVerifiedOcrAsset(`${corePath}/${name}`, relative)
+  }
   const worker = await createWorker('eng', OEM.LSTM_ONLY, {
     workerPath,
     corePath,

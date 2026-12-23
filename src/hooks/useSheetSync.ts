@@ -13,6 +13,7 @@ import type { PantryItem } from '../types.ts'
 
 const DEBOUNCE_MS = 1500
 const PERIODIC_MS = 60_000
+const hosted = import.meta.env.VITE_HOSTED === 'true'
 
 export function useSheetSync(onSynced: (items: PantryItem[]) => Promise<void>) {
   const [syncState, setSyncState] = useState<SyncState>(() => readSyncState())
@@ -26,6 +27,7 @@ export function useSheetSync(onSynced: (items: PantryItem[]) => Promise<void>) {
   }, [onSynced])
 
   const runSync = useCallback(async () => {
+    if (hosted) return
     const { url } = readSyncState()
     if (!url) return
     if (syncingRef.current) {
@@ -55,6 +57,7 @@ export function useSheetSync(onSynced: (items: PantryItem[]) => Promise<void>) {
   }, [])
 
   const scheduleSync = useCallback(() => {
+    if (hosted) return
     const { url } = readSyncState()
     if (!url) return
     if (syncingRef.current) {
@@ -82,6 +85,7 @@ export function useSheetSync(onSynced: (items: PantryItem[]) => Promise<void>) {
   )
 
   useEffect(() => {
+    if (hosted) return
     const { url } = readSyncState()
     if (!url) return
 

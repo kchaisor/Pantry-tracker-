@@ -1,7 +1,7 @@
 /* Pantry service worker — network-first with cache fallback.
    Paths are relative to this script so the same file works at "/" and
    at the GitHub Pages project base "/Pantry-tracker-/". */
-const CACHE_NAME = 'pantry-v4'
+const CACHE_NAME = 'pantry-v5'
 const SCOPE = new URL('./', self.location)
 
 const PRECACHE = [
@@ -41,6 +41,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (!url.href.startsWith(SCOPE.href)) return
+  if (url.pathname.includes('/api/')) return
 
   event.respondWith(respond(request))
 })
