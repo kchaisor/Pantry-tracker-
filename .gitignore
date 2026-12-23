@@ -13,9 +13,6 @@ dist-ssr
 .next
 .data
 
-# Copied from node_modules by npm postinstall (Tesseract worker + WASM for GitHub Pages)
-public/vendor/tesseract
-public/vendor/ppocr
 *.local
 
 # Editor directories and files

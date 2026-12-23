@@ -1,4 +1,5 @@
 import { importSheetItems } from '../src/lib/hosted/importMap.ts'
+import { bodyExceedsLimit } from '../src/lib/hosted/requestLimit.ts'
 import { resolveSheetGetUrl } from '../src/lib/hosted/sheetSource.ts'
 import { normalizeItem } from '../src/lib/backup.ts'
 import { applyMigrations, openDatabase } from './db.mjs'
@@ -169,7 +170,9 @@ export async function handleApi(request) {
   }
 
   if (path === '/api/items' && request.method === 'PUT') {
-    const body = await readJson(request)
+    const parsed = await readJson(request)
+    if (parsed.tooLarge) return json({ ok: false, error: 'Request is too large' }, 413)
+    const body = parsed.value
     const item = normalizeItem(body)
     if (!item) return json({ ok: false, error: 'Item needs a name' }, 400)
     await upsertItem(db, item)
@@ -177,7 +180,9 @@ export async function handleApi(request) {
   }
 
   if (path === '/api/items/replace' && request.method === 'POST') {
-    const body = await readJson(request)
+    const parsed = await readJson(request)
+    if (parsed.tooLarge) return json({ ok: false, error: 'Request is too large' }, 413)
+    const body = parsed.value
     const rows = Array.isArray(body?.items) ? body.items : null
     if (!rows) return json({ ok: false, error: 'Replace body needs items' }, 400)
     const items = rows.map((row) => normalizeItem(row)).filter(Boolean)
@@ -209,9 +214,13 @@ export async function handleApi(request) {
 }
 
 async function readJson(request) {
+  const declared = Number(request.headers.get('content-length') || '')
+  if (Number.isFinite(declared) && bodyExceedsLimit(declared)) return { tooLarge: true }
   try {
-    return await request.json()
+    const buffer = await request.arrayBuffer()
+    if (bodyExceedsLimit(buffer.byteLength)) return { tooLarge: true }
+    return { value: JSON.parse(new TextDecoder().decode(buffer)) }
   } catch {
-    return null
+    return { value: null }
   }
 }

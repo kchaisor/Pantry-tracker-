@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { bodyExceedsLimit } from '../src/lib/hosted/requestLimit.ts'
 import { ensureReady, handleApi } from './app.mjs'
 import { serveDist } from './static.mjs'
 
@@ -18,7 +19,8 @@ const server = createServer(async (req, res) => {
     await writeResponse(res, response)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Server error'
-    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+    const status = message === 'Request is too large' ? 413 : 500
+    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' })
     res.end(message)
   }
 })
@@ -41,6 +43,7 @@ function requestFromNode(req) {
   const init = { method, headers }
   if (method !== 'GET' && method !== 'HEAD') {
     init.body = readBody(req)
+    init.duplex = 'half'
   }
   return new Request(url, init)
 }
@@ -48,7 +51,16 @@ function requestFromNode(req) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = []
-    req.on('data', (chunk) => chunks.push(chunk))
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (bodyExceedsLimit(size)) {
+        req.destroy()
+        reject(new Error('Request is too large'))
+        return
+      }
+      chunks.push(chunk)
+    })
     req.on('end', () => resolve(Buffer.concat(chunks)))
     req.on('error', reject)
   })
