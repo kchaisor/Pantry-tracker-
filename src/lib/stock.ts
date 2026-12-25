@@ -20,13 +20,6 @@ export function lowStockItems<T extends Pick<PantryItem, 'quantity' | 'lowStockT
   return items.filter(isLowStock)
 }
 
-export function lowStockKey(items: PantryItem[]): string {
-  return lowStockItems(items)
-    .map((item) => item.id)
-    .sort()
-    .join(',')
-}
-
 export function parseThreshold(value: string): number | null {
   const trimmed = value.trim()
   if (!trimmed) return null

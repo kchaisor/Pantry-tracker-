@@ -58,11 +58,6 @@ export function pantryToSyncItem(item: PantryItem): SyncItem {
   }
 }
 
-export function syncItemToPantry(item: SyncItem): PantryItem {
-  const { deleted: _d, ...rest } = item
-  return rest
-}
-
 export function visiblePantryItems(items: PantryItem[]): PantryItem[] {
   return items.filter((item) => !(item as PantryItem & { deleted?: boolean }).deleted)
 }

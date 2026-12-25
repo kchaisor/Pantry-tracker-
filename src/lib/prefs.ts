@@ -1,11 +1,9 @@
 import {
   ALERT_PREFS_KEY,
-  BANNER_DISMISS_KEY,
   LAST_ADD_KEY,
   MAX_RECENTS,
   RECENTS_KEY,
 } from '../constants.ts'
-import { todayIso } from './dates.ts'
 import type { AlertPrefs, LastAddPrefs, RecentItem } from '../types.ts'
 
 function readJson<T>(key: string, fallback: T): T {
@@ -68,20 +66,4 @@ export function readAlertPrefs(): AlertPrefs {
 
 export function writeAlertPrefs(prefs: AlertPrefs): void {
   writeJson(ALERT_PREFS_KEY, prefs)
-}
-
-interface BannerDismiss {
-  key: string
-  day: string
-}
-
-export function isBannerDismissed(key: string): boolean {
-  if (!key) return true
-  const stored = readJson<BannerDismiss | null>(BANNER_DISMISS_KEY, null)
-  if (!stored) return false
-  return stored.key === key && stored.day === todayIso()
-}
-
-export function dismissBanner(key: string): void {
-  writeJson(BANNER_DISMISS_KEY, { key, day: todayIso() })
 }

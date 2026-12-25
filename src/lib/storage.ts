@@ -87,23 +87,6 @@ export async function deleteItem(id: string): Promise<void> {
   await saveItem(tombstone)
 }
 
-export async function purgeItem(id: string): Promise<void> {
-  try {
-    const db = await openDb()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite')
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to purge item'))
-      tx.objectStore(STORE_NAME).delete(id)
-    })
-    db.close()
-    const all = await loadItems()
-    writeBackup(all)
-  } catch {
-    writeBackup(readBackup().filter((item) => item.id !== id))
-  }
-}
-
 export async function replaceAll(items: PantryItem[]): Promise<void> {
   try {
     const db = await openDb()
