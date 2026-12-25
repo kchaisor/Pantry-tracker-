@@ -122,19 +122,6 @@ textarea:focus-visible {
   display: none;
 }
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: calc(var(--safe-top) + 14px) 18px 12px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(18px) saturate(1.2);
-}
-
 .brand {
   display: flex;
   align-items: center;
@@ -142,23 +129,11 @@ textarea:focus-visible {
   min-width: 0;
 }
 
-.brand-mark {
-  color: var(--sage);
-  display: grid;
-  place-items: center;
-}
-
 .brand h1 {
   margin: 0;
   font-size: 1.45rem;
   letter-spacing: -0.04em;
   line-height: 1.1;
-}
-
-.brand-meta {
-  margin: 4px 0 0;
-  color: var(--ink-soft);
-  font-size: 0.84rem;
 }
 
 .ghost-btn,
@@ -188,13 +163,6 @@ textarea:focus-visible {
   background: var(--sage-soft);
   border-color: transparent;
   color: var(--sage-strong);
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
 }
 
 .icon-btn {
@@ -228,12 +196,6 @@ textarea:focus-visible {
   font-weight: 750;
 }
 
-.toolbar {
-  padding: 0 18px 8px;
-  display: grid;
-  gap: 10px;
-}
-
 .search input,
 .editor-form input,
 .editor-form select,
@@ -249,22 +211,6 @@ textarea:focus-visible {
 
 .search input {
   border-radius: 18px;
-}
-
-.seg {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 4px;
-  background: color-mix(in srgb, var(--surface) 70%, var(--bg-warm));
-  border-radius: 16px;
-  border: 1px solid var(--line);
-}
-
-.seg button {
-  border-radius: 12px;
-  color: var(--ink-soft);
-  font-weight: 600;
 }
 
 .seg button.is-on {
@@ -368,14 +314,6 @@ textarea:focus-visible {
   gap: 12px;
 }
 
-.card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-}
-
 .card.tone-expired {
   box-shadow: inset 4px 0 0 var(--rose);
 }
@@ -390,48 +328,6 @@ textarea:focus-visible {
 
 .card.tone-low {
   box-shadow: inset 4px 0 0 var(--terracotta);
-}
-
-.card-main {
-  width: 100%;
-  text-align: left;
-  padding: 16px 16px 8px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 64px;
-}
-
-.card-copy {
-  min-width: 0;
-}
-
-.card-copy h2 {
-  margin: 0;
-  font-size: 1.08rem;
-  letter-spacing: -0.02em;
-}
-
-.card-copy p {
-  margin: 5px 0 0;
-  font-size: 0.88rem;
-}
-
-.card-notes {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pill {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .pill-expired {
@@ -452,14 +348,6 @@ textarea:focus-visible {
 .pill-low {
   background: color-mix(in srgb, var(--terracotta) 16%, var(--surface));
   color: var(--terracotta);
-}
-
-.card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px 10px 16px;
 }
 
 .stepper {
@@ -526,21 +414,6 @@ textarea:focus-visible {
 
 .empty-actions .ghost-btn {
   width: 100%;
-}
-
-.fab {
-  position: fixed;
-  right: max(18px, calc((100vw - 560px) / 2 + 18px));
-  bottom: calc(var(--safe-bottom) + 18px);
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--sage);
-  color: var(--on-sage);
-  font-size: 2rem;
-  line-height: 1;
-  box-shadow: 0 12px 24px color-mix(in srgb, var(--sage) 40%, transparent);
-  z-index: 9;
 }
 
 .sheet-root {
@@ -790,11 +663,6 @@ textarea:focus-visible {
   align-items: center;
 }
 
-.expiry-label-row {
-  display: grid;
-  gap: 6px;
-}
-
 .expiry-input-suggested {
   border-color: var(--sage-strong);
   background: color-mix(in srgb, var(--sage-soft) 70%, var(--surface));
@@ -910,86 +778,6 @@ textarea:focus-visible {
   min-height: 44px;
 }
 
-.card-brand {
-  font-weight: 650;
-  color: var(--ink);
-}
-
-.card-subline {
-  margin: 0;
-}
-
-.quick-add {
-  padding: 0 18px 10px;
-  display: grid;
-  gap: 8px;
-}
-
-.quick-add-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
-  align-items: center;
-}
-
-.quick-add-field input {
-  width: 100%;
-  min-height: 48px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 12px 14px;
-  font-size: 16px;
-}
-
-.quick-add-btn {
-  min-height: 48px;
-  padding: 0 18px;
-  border-radius: 16px;
-  background: var(--sage);
-  color: var(--on-sage);
-  font-weight: 700;
-}
-
-.quick-add-btn:disabled {
-  opacity: 0.45;
-}
-
-.quick-add-hint {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.8rem;
-}
-
-.alert-banner {
-  margin: 4px 18px 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--terracotta) 14%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--terracotta) 28%, var(--line));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.alert-banner strong {
-  color: var(--ink);
-}
-
-.alert-banner p {
-  margin: 4px 0 0;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-}
-
-.alert-banner-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
 .toast {
   position: fixed;
   left: 50%;
@@ -1073,18 +861,6 @@ textarea:focus-visible {
   display: grid;
   gap: 8px;
   padding-top: 4px;
-}
-
-@media (max-width: 420px) {
-  .alert-banner {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .alert-banner-actions {
-    flex-direction: row;
-    justify-content: flex-end;
-  }
 }
 
 @media (min-width: 720px) {

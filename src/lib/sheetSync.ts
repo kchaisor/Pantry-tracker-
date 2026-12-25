@@ -143,27 +143,6 @@ export function mergeLocalWithRemote(local: PantryItem[], remoteItems: SyncItem[
   return applySyncResponse(local, remoteItems)
 }
 
-/** POST all local items; server merges with sheet and returns full merged local rows. */
-export async function syncWithSheet(
-  syncUrl: string,
-  localItems: PantryItem[],
-): Promise<PantryItem[]> {
-  const remoteItems = await postItemsToSheet(syncUrl, localItems)
-  return applySyncResponse(localItems, remoteItems)
-}
-
-/** GET current sheet items (optional sanity / read-only). */
-export async function fetchSheetItems(syncUrl: string): Promise<SyncItem[]> {
-  let res: Response
-  try {
-    res = await fetch(syncUrl, { method: 'GET' })
-  } catch {
-    throw new SheetSyncError('Network error — could not reach sync server')
-  }
-  if (!res.ok) throw new SheetSyncError(`Sync HTTP ${res.status}`)
-  return parseSyncResponse(res)
-}
-
 export function recordSyncError(message: string): void {
   writeSyncOutcome(false, message)
 }

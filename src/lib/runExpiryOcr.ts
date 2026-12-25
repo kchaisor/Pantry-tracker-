@@ -1,4 +1,3 @@
-import { bestExpiryFromText } from './expiryDateParse.ts'
 import { getTesseractBrowserAssetUrls } from './expiryOcrAssets.ts'
 
 export type ExpiryOcrResult =
@@ -73,23 +72,5 @@ export async function prepareImageForExpiryOcr(file: File): Promise<HTMLCanvasEl
     return canvas
   } finally {
     bitmap.close()
-  }
-}
-
-/** @deprecated Full-frame path; prefer crop flow via runExpiryPhotoReadOnCrop. */
-export async function runExpiryOcrOnFile(file: File): Promise<ExpiryOcrResult> {
-  try {
-    const canvas = await prepareImageForExpiryOcr(file)
-    const trimmed = await runTesseractRawLineOnCanvas(canvas)
-    if (!trimmed) return { status: 'empty', rawText: '' }
-    const { best, alternatives } = bestExpiryFromText(trimmed)
-    if (!best) return { status: 'empty', rawText: trimmed }
-    return { status: 'ok', best, alternatives, rawText: trimmed }
-  } catch (err) {
-    console.error('[expiry OCR]', err)
-    return {
-      status: 'error',
-      message: 'Could not read the photo. Try again, or enter the date manually.',
-    }
   }
 }
