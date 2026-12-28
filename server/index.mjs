@@ -7,8 +7,8 @@ const port = Number(process.env.PORT || 3000)
 const host = '0.0.0.0'
 
 const server = createServer(async (req, res) => {
-  const request = requestFromNode(req)
   try {
+    const request = await requestFromNode(req)
     const api = await handleApi(request)
     const response = api ?? (request.method === 'GET' ? await serveDist(new URL(request.url).pathname) : null)
     if (!response) {
@@ -31,7 +31,7 @@ server.listen(port, host, () => {
   console.log(`pantry test server http://${host}:${port}`)
 })
 
-function requestFromNode(req) {
+async function requestFromNode(req) {
   const hostHeader = req.headers.host || `127.0.0.1:${port}`
   const url = `http://${hostHeader}${req.url || '/'}`
   const headers = new Headers()
@@ -42,7 +42,7 @@ function requestFromNode(req) {
   const method = req.method || 'GET'
   const init = { method, headers }
   if (method !== 'GET' && method !== 'HEAD') {
-    init.body = readBody(req)
+    init.body = await readBody(req)
     init.duplex = 'half'
   }
   return new Request(url, init)

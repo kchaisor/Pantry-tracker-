@@ -1,19 +1,15 @@
 import { importSheetItems } from '../src/lib/hosted/importMap.ts'
-import { bodyExceedsLimit } from '../src/lib/hosted/requestLimit.ts'
 import { resolveSheetGetUrl } from '../src/lib/hosted/sheetSource.ts'
 import { normalizeItem } from '../src/lib/backup.ts'
 import { applyMigrations, openDatabase } from './db.mjs'
+import { json, readJson } from './http.mjs'
+import { handleHomeStockApi } from './homestock/api.mjs'
+import { seedDemoIfNeeded } from './homestock/seed.mjs'
 
 let databasePromise = null
 let readyPromise = null
+let homeStockPromise = null
 let importSummary = { sourceCount: 0, importedCount: 0 }
-
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  })
-}
 
 async function database() {
   if (!databasePromise) {
@@ -23,6 +19,27 @@ async function database() {
     })
   }
   return databasePromise
+}
+
+// Tests hand in an in-memory database and skip the sheet import.
+export async function useDatabaseForTests(db) {
+  const { applyMigrations: migrate } = await import('./db.mjs')
+  await migrate(db)
+  databasePromise = Promise.resolve(db)
+  readyPromise = Promise.resolve(importSummary)
+  homeStockPromise = null
+}
+
+async function ensureHomeStockReady() {
+  if (!homeStockPromise) {
+    homeStockPromise = database()
+      .then((db) => seedDemoIfNeeded(db))
+      .catch((error) => {
+        homeStockPromise = null
+        throw error
+      })
+  }
+  return homeStockPromise
 }
 
 function rowToItem(row) {
@@ -151,39 +168,37 @@ async function listItems(db) {
   return result.rows.map(rowToItem)
 }
 
-export async function handleApi(request) {
-  const url = new URL(request.url)
-  const path = url.pathname.replace(/\/$/, '') || '/'
-  if (!path.startsWith('/api/')) return null
+async function softDeletePantryItem(db, id) {
+  const found = await db.query('select * from pantry_items where id = $1', [id])
+  if (found.rows.length === 0) return json({ ok: true })
+  const item = rowToItem(found.rows[0])
+  item.deleted = true
+  item.updatedAt = Date.now()
+  await upsertItem(db, item)
+  return json({ ok: true })
+}
 
-  try {
-    await ensureReady()
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Pantry database failed'
-    return json({ ok: false, error: message }, 500)
-  }
-
-  const db = await database()
-
-  if (path === '/api/items' && request.method === 'GET') {
+// The original pantry routes. They live at /api/pantry/items* and, for the
+// calls that do not clash with Home Stock, also at their old /api/items paths.
+async function handlePantryApi(request, db, path) {
+  const method = request.method
+  if (path === '/api/items' && method === 'GET') {
     return json({ ok: true, items: await listItems(db), import: importSummary })
   }
 
-  if (path === '/api/items' && request.method === 'PUT') {
+  if (path === '/api/items' && method === 'PUT') {
     const parsed = await readJson(request)
     if (parsed.tooLarge) return json({ ok: false, error: 'Request is too large' }, 413)
-    const body = parsed.value
-    const item = normalizeItem(body)
+    const item = normalizeItem(parsed.value)
     if (!item) return json({ ok: false, error: 'Item needs a name' }, 400)
     await upsertItem(db, item)
     return json({ ok: true, item })
   }
 
-  if (path === '/api/items/replace' && request.method === 'POST') {
+  if (path === '/api/items/replace' && method === 'POST') {
     const parsed = await readJson(request)
     if (parsed.tooLarge) return json({ ok: false, error: 'Request is too large' }, 413)
-    const body = parsed.value
-    const rows = Array.isArray(body?.items) ? body.items : null
+    const rows = Array.isArray(parsed.value?.items) ? parsed.value.items : null
     if (!rows) return json({ ok: false, error: 'Replace body needs items' }, 400)
     const items = rows.map((row) => normalizeItem(row)).filter(Boolean)
     await db.query('begin')
@@ -199,28 +214,44 @@ export async function handleApi(request) {
   }
 
   const itemMatch = path.match(/^\/api\/items\/([^/]+)$/)
-  if (itemMatch && request.method === 'DELETE') {
-    const id = decodeURIComponent(itemMatch[1])
-    const found = await db.query('select * from pantry_items where id = $1', [id])
-    if (found.rows.length === 0) return json({ ok: true })
-    const item = rowToItem(found.rows[0])
-    item.deleted = true
-    item.updatedAt = Date.now()
-    await upsertItem(db, item)
-    return json({ ok: true })
+  if (itemMatch && method === 'DELETE') return softDeletePantryItem(db, decodeURIComponent(itemMatch[1]))
+  return null
+}
+
+export async function handleApi(request) {
+  const url = new URL(request.url)
+  const path = url.pathname.replace(/\/$/, '') || '/'
+  if (!path.startsWith('/api/')) return null
+
+  try {
+    // Old pantry UI: /api/pantry/items... is the same as the old /api/items...
+    if (path.startsWith('/api/pantry/')) {
+      await ensureReady()
+      const legacyPath = path.replace('/api/pantry/items', '/api/items')
+      const response = legacyPath.startsWith('/api/items') ? await handlePantryApi(request, await database(), legacyPath) : null
+      return response ?? json({ ok: false, error: 'Not found' }, 404)
+    }
+
+    // Home Stock does not wait for the sheet import, so a failed import cannot take it down.
+    const db = await database()
+    await ensureHomeStockReady()
+    const homeStock = await handleHomeStockApi(request, db, {
+      legacyDelete: async (id) => {
+        await ensureReady()
+        return softDeletePantryItem(db, id)
+      },
+    })
+    if (homeStock) return homeStock
+
+    if (path === '/api/items' || path === '/api/items/replace') {
+      await ensureReady()
+      const response = await handlePantryApi(request, db, path)
+      if (response) return response
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Database failed'
+    return json({ ok: false, error: message }, 500)
   }
 
   return json({ ok: false, error: 'Not found' }, 404)
-}
-
-async function readJson(request) {
-  const declared = Number(request.headers.get('content-length') || '')
-  if (Number.isFinite(declared) && bodyExceedsLimit(declared)) return { tooLarge: true }
-  try {
-    const buffer = await request.arrayBuffer()
-    if (bodyExceedsLimit(buffer.byteLength)) return { tooLarge: true }
-    return { value: JSON.parse(new TextDecoder().decode(buffer)) }
-  } catch {
-    return { value: null }
-  }
 }

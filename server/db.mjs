@@ -1,5 +1,6 @@
-import { mkdir, readFile, readdir } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { MIGRATIONS } from './migrations.mjs'
 
 export async function openDatabase() {
   const url = process.env.DATABASE_URL?.trim() ?? ''
@@ -30,20 +31,31 @@ export async function openDatabase() {
   }
 }
 
-export async function applyMigrations(db) {
+export async function openMemoryDatabase() {
+  const { PGlite } = await import('@electric-sql/pglite')
+  const db = new PGlite()
+  return {
+    query: async (text, params = []) => {
+      const result = await db.query(text, params)
+      return { rows: result.rows }
+    },
+    close: () => db.close(),
+  }
+}
+
+export async function applyMigrations(db, migrations = MIGRATIONS) {
   await db.query(
     'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())',
   )
-  const dir = join(process.cwd(), 'migrations')
-  const files = (await readdir(dir).catch(() => [])).filter((name) => name.endsWith('.sql')).sort()
   const done = new Set((await db.query('select name from schema_migrations')).rows.map((row) => row.name))
-  for (const file of files) {
-    if (done.has(file)) continue
-    const sql = await readFile(join(dir, file), 'utf8')
+  for (const { name, sql } of migrations) {
+    if (done.has(name)) continue
     await db.query('begin')
     try {
+      // Serialises concurrent cold starts that all try to migrate at once.
+      await db.query('select pg_advisory_xact_lock(727001)')
       for (const statement of splitSql(sql)) await db.query(statement)
-      await db.query('insert into schema_migrations (name) values ($1)', [file])
+      await db.query('insert into schema_migrations (name) values ($1) on conflict (name) do nothing', [name])
       await db.query('commit')
     } catch (error) {
       await db.query('rollback')

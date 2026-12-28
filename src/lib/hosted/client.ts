@@ -16,7 +16,7 @@ async function send(path: string, init?: RequestInit): Promise<{ items?: unknown
 }
 
 export async function loadItems() {
-  const body = await send('/api/items')
+  const body = await send('/api/pantry/items')
   if (!body || !Array.isArray(body.items)) return []
   return body.items
     .map((row: unknown) => normalizeItem(row))
@@ -24,17 +24,17 @@ export async function loadItems() {
 }
 
 export async function saveItem(item: PantryItem) {
-  const body = await send('/api/items', { method: 'PUT', body: JSON.stringify(item) })
+  const body = await send('/api/pantry/items', { method: 'PUT', body: JSON.stringify(item) })
   if (!body) throw new Error('Could not save this item.')
 }
 
 export async function deleteItem(id: string) {
-  const body = await send(`/api/items/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const body = await send(`/api/pantry/items/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!body) throw new Error('Could not delete this item.')
 }
 
 export async function replaceAll(items: PantryItem[]) {
-  const body = await send('/api/items/replace', {
+  const body = await send('/api/pantry/items/replace', {
     method: 'POST',
     body: JSON.stringify({ items }),
   })
