@@ -11,7 +11,8 @@
   --hs-amber-bg: #fbecc9;
   --hs-red: #b3261e;
   --hs-red-bg: #fbdcd8;
-  --hs-serif: "Iowan Old Style", "New York", Georgia, "Times New Roman", serif;
+  --hs-display: "Cabinet Grotesk", "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hs-font: "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --hs-tab-h: 60px;
   color-scheme: light;
   position: relative;
@@ -22,8 +23,19 @@
   overflow-x: clip;
   background: var(--hs-paper);
   color: var(--hs-ink);
-  font-family: var(--font);
+  font-family: var(--hs-font);
+  font-weight: 500;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
+  font-variant-numeric: lining-nums;
+}
+.hs-app button,
+.hs-app input,
+.hs-app select,
+.hs-app textarea {
+  font: inherit;
+  letter-spacing: inherit;
 }
 .hs-app *,
 .hs-app *::before,
@@ -59,11 +71,11 @@
   min-height: 44px;
 }
 .hs-header h1 {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 32px;
   line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 .hs-sub {
   display: flex;
@@ -107,7 +119,7 @@
   border-radius: 999px;
   background: transparent;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -127,7 +139,7 @@
   border-radius: 10px;
   background: var(--hs-card);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   text-decoration: none;
   color: var(--hs-ink);
@@ -198,11 +210,12 @@
   flex: 1;
 }
 .hs-card h2 {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 19px;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 800;
   overflow-wrap: anywhere;
+  letter-spacing: -0.015em;
 }
 .hs-meta {
   margin-top: 2px;
@@ -270,7 +283,7 @@
   border-radius: 10px;
   background: transparent;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 .hs-status button[aria-pressed='true'][data-value='plenty'] {
@@ -296,8 +309,8 @@
   padding: 6px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   background: var(--hs-green);
   color: #fff;
@@ -330,17 +343,18 @@
 }
 .hs-num {
   margin-top: 4px;
-  font-family: var(--hs-serif);
-  font-size: 24px;
+  font-family: var(--hs-display);
+  font-size: 21px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  /* Keep "$0.60/battery" on one line in the half-width column; wrap only if a label is truly too long. */
+  overflow-wrap: break-word;
 }
 .hs-card[data-hit='true'] .hs-compare > div:first-child .hs-num {
   color: var(--hs-green);
 }
 .hs-none {
-  font-family: var(--font);
+  font-family: inherit;
   font-size: 15px;
   font-weight: 500;
   color: var(--hs-soft);
@@ -376,7 +390,7 @@
   margin: 20px 0 6px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--hs-ink);
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 22px;
 }
 .hs-note {
@@ -385,12 +399,12 @@
   border-left: 4px solid var(--hs-green);
   background: var(--hs-green-bg);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .hs-reason {
   margin-top: 4px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--hs-amber);
@@ -408,7 +422,7 @@
   color: var(--hs-soft);
 }
 .hs-best strong {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 26px;
   color: var(--hs-ink);
   font-variant-numeric: tabular-nums;
@@ -433,7 +447,7 @@
   border-bottom: 1px solid var(--hs-ink);
 }
 .hs-basket-head h3 {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 19px;
 }
 .hs-subtotal {
@@ -442,7 +456,7 @@
   white-space: nowrap;
 }
 .hs-subtotal strong {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 20px;
   color: var(--hs-ink);
   font-variant-numeric: tabular-nums;
@@ -459,7 +473,7 @@
 }
 .hs-row-name {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .hs-basket > .hs-foot {
@@ -479,7 +493,7 @@
   color: var(--hs-soft);
 }
 .hs-empty-title {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 18px;
   font-weight: 700;
   color: var(--hs-ink);
@@ -488,7 +502,7 @@
   margin: 4px 0 12px;
   color: var(--hs-red);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .hs-toast {
   position: fixed;
@@ -502,7 +516,7 @@
   background: var(--hs-red);
   color: #fff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Bottom tab bar */
@@ -566,7 +580,7 @@
   margin-bottom: 8px;
 }
 .hs-sheet h2 {
-  font-family: var(--hs-serif);
+  font-family: var(--hs-display);
   font-size: 24px;
   margin: 0;
 }
@@ -612,7 +626,7 @@
 .hs-seg button {
   min-height: 44px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   background: var(--hs-card);
   cursor: pointer;
 }
@@ -632,4 +646,42 @@
   .hs-btn {
     transition: background-color 0.12s, color 0.12s;
   }
+}
+
+/* Typography: Cabinet Grotesk (display) + Satoshi (UI), see SPEC.md */
+.hs-section,
+.hs-basket-head h3,
+.hs-sheet h2,
+.hs-empty-title,
+.hs-best strong,
+.hs-subtotal strong,
+.hs-num {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.hs-section {
+  letter-spacing: -0.02em;
+}
+.hs-kicker,
+.hs-compare dt,
+.hs-field > span,
+.hs-field > legend,
+.hs-demo {
+  letter-spacing: 0.08em;
+}
+.hs-best,
+.hs-basket-row,
+.hs-subtotal,
+.hs-compare,
+.hs-meta,
+.hs-sub,
+.hs-pill,
+.hs-badge-hit,
+.hs-badge-ok,
+.hs-store,
+.hs-foot {
+  font-variant-numeric: tabular-nums;
+}
+.hs-tabbar button {
+  letter-spacing: 0.02em;
 }

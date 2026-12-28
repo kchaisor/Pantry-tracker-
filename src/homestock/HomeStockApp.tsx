@@ -4,6 +4,32 @@ import { RestockScreen } from './RestockScreen.tsx'
 import { StockScreen } from './StockScreen.tsx'
 import './homestock.css'
 
+// Fontshare pairing: Cabinet Grotesk Extrabold + Satoshi Medium. Fetched one family per
+// request because the combined f[]= URL serves General Sans in place of Satoshi.
+const FONT_LINKS = [
+  { rel: 'preconnect', href: 'https://api.fontshare.com' },
+  { rel: 'preconnect', href: 'https://cdn.fontshare.com', crossOrigin: 'anonymous' },
+  {
+    rel: 'stylesheet',
+    href: 'https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap',
+  },
+  {
+    rel: 'stylesheet',
+    href: 'https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap',
+  },
+]
+
+function loadFonts() {
+  for (const spec of FONT_LINKS) {
+    if (document.head.querySelector(`link[rel="${spec.rel}"][href="${spec.href}"]`)) continue
+    const link = document.createElement('link')
+    link.rel = spec.rel
+    link.href = spec.href
+    if (spec.crossOrigin) link.crossOrigin = spec.crossOrigin
+    document.head.appendChild(link)
+  }
+}
+
 type Tab = 'stock' | 'deals' | 'restock'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -23,6 +49,7 @@ export default function HomeStockApp() {
     timer.current = window.setTimeout(() => setToast(null), 4500)
   }, [])
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(loadFonts, [])
 
   return (
     <div className="hs-app">

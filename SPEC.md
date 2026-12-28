@@ -146,6 +146,15 @@ The hosted pantry UI used `GET/PUT /api/items`, `POST /api/items/replace` and `D
 - An old cached client calling `GET /api/items` now receives Home Stock items and will show an empty pantry until reloaded.
 - The sheet import (GET only) still seeds `pantry_items` once. It runs lazily for pantry routes only, so a failed import cannot take Home Stock down. Nothing writes to the Google Sheet.
 
+## Typography (hosted build only)
+
+Added 28 Dec 2026 after Kelvin asked to try different fonts. Pairing: **Cabinet Grotesk Extrabold + Satoshi Medium**, #37 on Fontshare Pairs (https://www.fontshare.com/pairs).
+
+- Cabinet Grotesk (`--hs-display`, 700/800, slight negative tracking): screen titles, card titles, section headings, basket store names, big prices.
+- Satoshi (`--hs-font`, 400/500/700): body, labels, buttons, tab bar, inputs. Set on `.hs-app` only; `src/index.css` and the Pages build are untouched. Uppercase kickers and labels get small positive tracking.
+- Prices, unit prices, subtotals and pack counts use `tabular-nums`.
+- Loading: `HomeStockApp` injects `<link>` tags (preconnect plus two stylesheets) on mount, skipping any already in the head. Requested one family per URL: the combined `f[]=cabinet-grotesk&f[]=satoshi` URL returned General Sans instead of Satoshi when checked. The Pages bundle does not load Fontshare.
+
 ## Storage and demo data
 
 - `DATABASE_URL` set: Postgres. Unset: file-backed PGlite under `.data/` (refused on hosted runtimes). Tests use in-memory PGlite and need no `DATABASE_URL`.
