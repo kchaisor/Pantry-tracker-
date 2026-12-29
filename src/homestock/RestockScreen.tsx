@@ -83,7 +83,8 @@ export function RestockScreen({ onError }: Props) {
       ) : null}
 
       {data ? (
-        <>
+        <div className="hs-restock-cols">
+          <div className="hs-restock-col">
           <h2 className="hs-section">Stock-Up Now</h2>
           <p className="hs-note">Nothing is bought automatically. You approve every purchase.</p>
           {data.stockUpNow.length === 0 ? (
@@ -104,7 +105,9 @@ export function RestockScreen({ onError }: Props) {
               ))}
             </ul>
           )}
+          </div>
 
+          <div className="hs-restock-col hs-restock-baskets">
           <h2 className="hs-section">Store Baskets</h2>
           {data.storeBaskets.length === 0 ? (
             <div className="hs-empty">
@@ -148,7 +151,8 @@ export function RestockScreen({ onError }: Props) {
               </div>
             ))
           )}
-        </>
+          </div>
+        </div>
       ) : null}
     </section>
   )

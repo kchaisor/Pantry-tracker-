@@ -752,3 +752,320 @@
     margin-top: 4px;
   }
 }
+
+/* Desktop layout (>= 1024px), appended layer. Everything above is the phone layout and is unchanged.
+   The desktop-only pieces are display:none here, so below 1024px they are not rendered or focusable. */
+.hs-sidebar,
+.hs-table-wrap {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .hs-app {
+    --hs-side-w: 240px;
+    max-width: none;
+    margin: 0;
+    padding-left: var(--hs-side-w);
+  }
+  .hs-main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+  }
+  .hs-header {
+    position: static;
+    margin: 0 0 20px;
+    padding: 28px 0 12px;
+  }
+
+  /* Sidebar replaces the tab bar and the category pills */
+  .hs-tabbar,
+  .hs-pills-mobile,
+  .hs-add-mobile,
+  .hs-deals-cards {
+    display: none;
+  }
+  .hs-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: var(--hs-side-w);
+    padding: 28px 16px 24px;
+    overflow-y: auto;
+    background: var(--hs-paper);
+    border-right: 1px solid var(--hs-ink);
+  }
+  .hs-sidebar-title {
+    padding: 0 12px;
+    font-family: var(--hs-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .hs-sidebar nav,
+  .hs-side-group {
+    display: grid;
+    gap: 2px;
+  }
+  .hs-side-link,
+  .hs-side-cat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--hs-soft);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .hs-side-cat {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .hs-side-link:hover,
+  .hs-side-cat:hover {
+    background: rgba(22, 20, 15, 0.06);
+    color: var(--hs-ink);
+  }
+  .hs-side-link[aria-current='page'] {
+    background: var(--hs-card);
+    color: var(--hs-ink);
+    box-shadow: inset 3px 0 0 var(--hs-green);
+  }
+  .hs-side-cat[aria-pressed='true'] {
+    background: var(--hs-ink);
+    color: var(--hs-paper);
+    font-weight: 700;
+  }
+  .hs-side-label {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hs-soft);
+  }
+  .hs-side-add {
+    margin-top: auto;
+    width: 100%;
+  }
+  .hs-toast {
+    bottom: 24px;
+    left: calc(50% + var(--hs-side-w) / 2);
+  }
+  .hs-sheet-backdrop {
+    align-items: center;
+  }
+  .hs-sheet {
+    border-radius: 16px;
+  }
+
+  /* Stock: card grid, 3 columns at 1024 */
+  .hs-stock-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .hs-stock-grid > .hs-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .hs-stock-grid .hs-card-top {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .hs-stock-grid .hs-counter {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .hs-stock-grid .hs-status {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+
+  /* Deals: sortable table */
+  .hs-table-wrap {
+    display: block;
+    overflow-x: auto;
+    border: 1px solid var(--hs-line);
+    border-radius: 6px;
+    background: var(--hs-card);
+  }
+  .hs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hs-table th,
+  .hs-table td {
+    padding: 8px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--hs-line);
+  }
+  .hs-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .hs-table thead th {
+    padding-block: 0;
+    border-bottom: 1px solid var(--hs-ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hs-soft);
+    vertical-align: bottom;
+  }
+  .hs-table thead th[aria-sort='ascending'],
+  .hs-table thead th[aria-sort='descending'] {
+    color: var(--hs-ink);
+  }
+  .hs-table thead th:not(:has(button)) {
+    padding-block: 14px 10px;
+  }
+  .hs-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-inline: -4px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .hs-sort:hover {
+    color: var(--hs-ink);
+  }
+  .hs-sort-arrow {
+    flex: none;
+    font-size: 10px;
+  }
+  .hs-table tbody th {
+    font-weight: 500;
+  }
+  .hs-td-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .hs-td-name {
+    display: grid;
+    min-width: 0;
+  }
+  .hs-td-name .hs-row-name {
+    overflow-wrap: anywhere;
+  }
+  .hs-td-name .hs-kicker {
+    margin-top: 2px;
+  }
+  .hs-td-num {
+    font-family: var(--hs-display);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .hs-table .hs-none {
+    font-family: var(--hs-font);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .hs-table tr[data-hit='true'] > th:first-child {
+    box-shadow: inset 4px 0 0 var(--hs-green);
+  }
+  .hs-table tr[data-hit='true'] > .hs-td-num:nth-of-type(1) {
+    color: var(--hs-green);
+  }
+  .hs-table .hs-store {
+    display: inline-block;
+  }
+  .hs-seller {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--hs-soft);
+    overflow-wrap: anywhere;
+  }
+  .hs-td-checked {
+    color: var(--hs-soft);
+  }
+  .hs-td-deal .hs-badge-hit {
+    display: inline-block;
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .hs-td-deal a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--hs-green);
+    font-weight: 700;
+  }
+  .hs-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Restock: Stock-Up Now left, Store Baskets right (sticky, scrolls inside if taller than the screen) */
+  .hs-restock-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .hs-restock-col {
+    min-width: 0;
+  }
+  .hs-restock-baskets {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    margin: 0 -4px;
+    padding: 0 4px 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Stock grid goes to 4 columns on wide screens */
+  @media (min-width: 1360px) {
+    .hs-main {
+      padding-inline: 32px;
+    }
+    .hs-stock-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .hs-table th,
+    .hs-table td {
+      padding: 10px 12px;
+    }
+  }
+}

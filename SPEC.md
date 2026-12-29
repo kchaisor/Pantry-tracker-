@@ -27,6 +27,31 @@ Run 1 (backend, data model, API, crew endpoints, tests) and Run 2 (the three mob
 
 - [x] 29 Dec 2026: product photos (see "Product photos" below): `items.image_url`, crew fill-only-when-empty, real store photos for the 13 demo items, thumbnails on every card
 
+- [x] 29 Dec 2026: responsive desktop layout at 1024px and wider (see "Desktop layout" below)
+
+## Desktop layout (1024px and wider, hosted build only)
+
+Kelvin approved on 29 Dec 2026 at 22:39 AEDT: "At 1024px and wider, a left sidebar with Stock, Deals and Restock plus the category filters replaces the bottom tab bar. Stock becomes a 3 to 4 column card grid, Deals becomes a sortable table (item, best unit price, target, store, checked), and Restock shows Stock-Up Now and Store Baskets side by side. The phone layout stays exactly as it is."
+
+CSS-first. `homestock.css` ends with one `@media (min-width: 1024px)` layer (the `>=1360px` rule is nested inside it) plus two base rules that hide `.hs-sidebar` and `.hs-table-wrap` by default. No existing rule was edited. Below 1024px nothing changes (390x844 is the reference); the desktop-only elements are `display: none` there, so they are neither visible nor focusable.
+
+Checklist:
+
+- [x] Fixed left sidebar (240px): "Home Stock" title, Stock / Deals / Restock (same state as the tabs, `aria-current="page"`), category filters (All plus the six, `aria-pressed`), "+ Add item" (the existing sheet)
+- [x] Phone navigation still resets the category filter to All when leaving a screen; desktop sidebar keeps the selected category
+- [x] Choosing a category in the sidebar opens Stock filtered by it; the category and the add-item sheet are held in `HomeStockApp`, shared with the phone pills and header button
+- [x] Bottom tab bar, category pills, header "+ Add item" and the Deals cards are hidden at >=1024px
+- [x] Content max-width 1280px, offset for the sidebar; the screen header is not sticky on desktop
+- [x] Stock: card grid, 3 columns at 1024px, 4 at >=1360px, photos, Plenty/Low/Out and pack counter kept (counter drops under the name so cards fit at 1024px)
+- [x] Deals: `<table>` with Item (thumbnail), Live best unit price, Target, % vs target, Store / seller, Checked, Buy Target Hit badge and View link. Sortable headers (`<button>` in `<th aria-sort>`) for Item, Live best unit price, % vs target and Checked. Default order: target hits first, then furthest below target, then A-Z. Phone keeps the cards and the API order
+- [x] Sort is a pure function, `src/homestock/dealsSort.ts` (`sortDeals`): missing values go last in both directions, a zero or missing target gives no %, the input array is never mutated. % vs target = (best unit price - target) / target, shown as `−12%` / `+5%`
+- [x] Restock: two columns at >=1024px, Stock-Up Now left, Store Baskets right (sticky, `max-height` of the viewport, scrolls inside itself when taller)
+- [x] 44px tap targets, existing focus ring, tabular-nums, Cabinet Grotesk + Satoshi
+- [x] Tests: `dealsSort.test.ts` (sort logic), `desktopLayout.test.ts` (markup has the tab bar and the sidebar; CSS has one 1024px layer with the 1360px rule nested, desktop-only parts hidden by default, tab bar hidden only inside the layer)
+- [x] Browser checked against the local production build with demo data at 1024x768 and 1440x900; 390x844 screenshots are pixel-identical to the previous version on all three screens
+
+The Deals table is rendered next to the phone cards and CSS shows one of the two. The Pages bundle does not include any of this.
+
 ## Screens (hosted build only)
 
 `src/main.tsx` renders `src/homestock/HomeStockApp.tsx` only when `import.meta.env.VITE_HOSTED === 'true'` (the Grok Build / Next deploy). The GitHub Pages PWA (`GITHUB_PAGES=true`, `VITE_HOSTED` unset) keeps the pantry UI and the Home Stock code is not in its bundle. Mobile first (checked at 390x844, no horizontal scroll), 44px minimum tap targets, safe-area insets, fixed bottom tab bar: **Stock, Deals, Restock**. Styles are `src/homestock/homestock.css`, every class prefixed `hs-`.

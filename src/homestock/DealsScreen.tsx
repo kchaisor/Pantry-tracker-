@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { homeStockApi, type Deal } from './api.ts'
 import { formatUnitPrice, safeUrl, timeAgo } from './format.ts'
+import { DealsTable } from './DealsTable.tsx'
 import { ItemImage } from './ItemImage.tsx'
 
 export function DealsScreen() {
@@ -52,11 +53,12 @@ export function DealsScreen() {
         </div>
       ) : null}
 
-      <ul className="hs-list">
+      <ul className="hs-list hs-deals-cards">
         {deals?.map((deal) => (
           <DealCard key={deal.item_id} deal={deal} />
         ))}
       </ul>
+      {deals && deals.length > 0 ? <DealsTable deals={deals} /> : null}
     </section>
   )
 }

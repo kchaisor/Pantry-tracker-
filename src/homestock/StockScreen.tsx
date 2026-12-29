@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CATEGORIES, homeStockApi, type Item, type StockStatus } from './api.ts'
 import { ItemImage } from './ItemImage.tsx'
-import { QuickAddSheet } from './QuickAddSheet.tsx'
 
 const STATUSES: { value: StockStatus; label: string }[] = [
   { value: 'plenty', label: 'Plenty' },
@@ -11,14 +10,17 @@ const STATUSES: { value: StockStatus; label: string }[] = [
 
 interface Props {
   onError: (message: string) => void
+  category: string
+  onCategory: (name: string) => void
+  onAdd: () => void
+  /** Bumped by the app after an item is added, so the list reloads. */
+  reloadKey: number
 }
 
-export function StockScreen({ onError }: Props) {
+export function StockScreen({ onError, category, onCategory, onAdd, reloadKey }: Props) {
   const [items, setItems] = useState<Item[] | null>(null)
   const [demo, setDemo] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [category, setCategory] = useState<string>('All')
-  const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -33,7 +35,7 @@ export function StockScreen({ onError }: Props) {
 
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, reloadKey])
 
   const patchLocal = (id: string, change: (item: Item) => Item) =>
     setItems((current) => current?.map((item) => (item.id === id ? change(item) : item)) ?? current)
@@ -81,7 +83,7 @@ export function StockScreen({ onError }: Props) {
       <header className="hs-header">
         <div className="hs-header-row">
           <h1 id="hs-stock-title">Home Stock</h1>
-          <button type="button" className="hs-btn hs-btn-primary" onClick={() => setAdding(true)}>
+          <button type="button" className="hs-btn hs-btn-primary hs-add-mobile" onClick={onAdd}>
             + Add item
           </button>
         </div>
@@ -89,7 +91,7 @@ export function StockScreen({ onError }: Props) {
           {items === null ? 'Loading…' : `${visible.length} items · ${needAttention} to restock`}
           {demo ? <span className="hs-demo">Demo data</span> : null}
         </p>
-        <div className="hs-pills" role="tablist" aria-label="Category filter">
+        <div className="hs-pills hs-pills-mobile" role="tablist" aria-label="Category filter">
           {['All', ...CATEGORIES].map((name) => (
             <button
               key={name}
@@ -97,7 +99,7 @@ export function StockScreen({ onError }: Props) {
               role="tab"
               aria-selected={category === name}
               className="hs-pill"
-              onClick={() => setCategory(name)}
+              onClick={() => onCategory(name)}
             >
               {name}
             </button>
@@ -121,7 +123,7 @@ export function StockScreen({ onError }: Props) {
         </div>
       ) : null}
 
-      <ul className="hs-list">
+      <ul className="hs-list hs-stock-grid">
         {visible.map((item) => (
           <li key={item.id} className="hs-card" data-status={item.stock_status}>
             <div className="hs-card-top">
@@ -167,16 +169,6 @@ export function StockScreen({ onError }: Props) {
           </li>
         ))}
       </ul>
-
-      {adding ? (
-        <QuickAddSheet
-          onClose={() => setAdding(false)}
-          onCreated={() => {
-            setAdding(false)
-            void load()
-          }}
-        />
-      ) : null}
     </section>
   )
 }
