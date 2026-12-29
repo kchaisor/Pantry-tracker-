@@ -144,7 +144,7 @@ All JSON. Entity fields are `snake_case`; `packDelta` and the restock response k
 
 ## Crew contract
 
-**Auth.** Set `HOME_STOCK_CREW_TOKEN` to require the header `X-Crew-Token: <token>` on the two crew endpoints. Token set: the correct header is accepted; a wrong or missing header gets 401 (`crew_token_invalid` / `crew_token_required`). Token not set: requests are accepted (the private app gate is the protection) and the header is ignored. The token is compared in constant time and never logged. Other endpoints are not token-gated.
+**Auth.** Every `/api` route, including the crew endpoints, requires a signed-in viewer. Set `HOME_STOCK_CREW_TOKEN` to also require the header `X-Crew-Token: <token>` on the two crew endpoints. Token set: the correct header is accepted; a wrong or missing header gets 401 (`crew_token_invalid` / `crew_token_required`). Token not set: a signed-in caller is accepted and the header is ignored. The token is compared in constant time and never logged. Other endpoints are not token-gated.
 
 **`POST /api/crew/stock`** (max 500 rows)
 

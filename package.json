@@ -8,7 +8,7 @@
     "verify:ppocr-crop": "node scripts/verify-ppocr-date-crop.mjs",
     "dev": "vite",
     "build": "tsc -b && node scripts/build.mjs",
-    "start": "node --experimental-strip-types server/index.mjs",
+    "start": "node --experimental-strip-types --import ./scripts/register-identity-dev.mjs server/index.mjs",
     "build:pages": "tsc -b && GITHUB_PAGES=true vite build",
     "preview:pages": "vite preview --host 127.0.0.1 --port 4173",
     "lint": "oxlint",
