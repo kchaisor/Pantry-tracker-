@@ -38,6 +38,17 @@ export function reasonLabel(reason: string): string {
   return REASONS[reason as keyof typeof REASONS] ?? 'Needs restock'
 }
 
+/** Item photos are rendered from https URLs or the bundled demo photos; anything else shows the category placeholder. */
+export function safeImageUrl(value: string | null | undefined): string | null {
+  if (!value) return null
+  if (/^\/homestock-photos\/[a-z0-9-]+\.webp$/.test(value)) return value
+  try {
+    return new URL(value).protocol === 'https:' ? value : null
+  } catch {
+    return null
+  }
+}
+
 /** Only http(s) links are ever rendered as buy links. */
 export function safeUrl(value: string | null | undefined): string | null {
   if (!value) return null

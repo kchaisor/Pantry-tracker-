@@ -232,6 +232,36 @@
   color: var(--hs-soft);
 }
 
+/* Product thumbnail: square, light neutral tile, 56px (Stock, Restock) or 48px (Deals) */
+.hs-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--hs-line);
+  border-radius: 8px;
+  background: #f1eee6;
+  color: var(--hs-soft);
+}
+.hs-thumb-48 {
+  width: 48px;
+  height: 48px;
+}
+.hs-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  object-fit: contain;
+  mix-blend-mode: multiply; /* white photo backgrounds melt into the tile */
+}
+.hs-thumb svg {
+  width: 60%;
+  height: 60%;
+}
+
 /* Pack counter */
 .hs-counter {
   flex: none;
@@ -684,4 +714,41 @@
 }
 .hs-tabbar button {
   letter-spacing: 0.02em;
+}
+
+/* On phones, let the Stock item name span the width beside its thumbnail. */
+@media (max-width: 480px) {
+  .hs-card-top:has(> .hs-counter) {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: center;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-thumb {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-card-text {
+    display: contents;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-card-text > h2 {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-card-text > .hs-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-card-text > .hs-kicker {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 2px;
+  }
+  .hs-card-top:has(> .hs-counter) > .hs-counter {
+    grid-column: 3;
+    grid-row: 2 / span 2;
+    margin-top: 4px;
+  }
 }

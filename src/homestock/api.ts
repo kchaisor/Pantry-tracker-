@@ -35,6 +35,7 @@ export interface Item {
   preferred_brand_size: string
   target_unit_price: number | null
   unit_label: string
+  image_url: string | null
   order_mode: OrderMode
   preferred_stores: string[]
   last_restocked_at: string | null
@@ -48,6 +49,7 @@ export interface Deal {
   item_id: string
   name: string
   category: string
+  image_url: string | null
   stock_status: StockStatus
   unit_label: string
   target_unit_price: number | null
@@ -60,6 +62,7 @@ export interface RestockEntry {
   item_id: string
   name: string
   category: string
+  image_url: string | null
   reason: RestockReason
   stock_status: StockStatus
   pack_count: number | null
@@ -90,6 +93,7 @@ export interface NewItem {
   pack_count?: number
   unit_label?: string
   target_unit_price?: number
+  image_url?: string
   order_mode: OrderMode
   preferred_stores: string[]
 }

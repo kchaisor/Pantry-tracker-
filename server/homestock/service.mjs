@@ -29,6 +29,7 @@ export function rowToItem(row) {
     preferred_brand_size: String(row.preferred_brand_size ?? ''),
     target_unit_price: num(row.target_unit_price),
     unit_label: String(row.unit_label ?? ''),
+    image_url: row.image_url == null ? null : String(row.image_url),
     order_mode: String(row.order_mode),
     preferred_stores: Array.isArray(row.preferred_stores) ? row.preferred_stores.map(String) : [],
     last_restocked_at: iso(row.last_restocked_at),
@@ -65,6 +66,7 @@ const ITEM_COLUMNS = [
   'unit_label',
   'order_mode',
   'preferred_stores',
+  'image_url',
 ]
 
 // ---------- items ----------
@@ -107,8 +109,8 @@ export async function createItem(db, body) {
 export async function insertItem(db, value, { id = `itm_${randomUUID()}`, isDemo = false } = {}) {
   const result = await db.query(
     `insert into items (id, name, category, stock_status, pack_count, preferred_brand_size,
-       target_unit_price, unit_label, order_mode, preferred_stores, is_demo)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       target_unit_price, unit_label, order_mode, preferred_stores, is_demo, image_url)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
      on conflict do nothing
      returning *`,
     [
@@ -123,6 +125,7 @@ export async function insertItem(db, value, { id = `itm_${randomUUID()}`, isDemo
       value.order_mode ?? 'store_basket',
       value.preferred_stores ?? [],
       isDemo,
+      value.image_url ?? null,
     ],
   )
   return result.rows[0] ? rowToItem(result.rows[0]) : null
@@ -262,11 +265,19 @@ async function insertValidSnapshot(db, item, raw) {
   const checked = validateSnapshotInput(raw, item)
   if (!checked.ok) return checked
   const v = checked.value
+  // One statement: the snapshot insert and the photo fill succeed together. The fill
+  // only happens while the item has no photo, so a set photo is never overwritten.
   const inserted = await db.query(
-    `insert into price_snapshots (item_id, store, price_aud, unit_price, unit_label, in_stock,
-       seller_name, is_subscribe_and_save, product_url, checked_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
-    [item.id, v.store, v.price_aud, v.unit_price, v.unit_label, v.in_stock, v.seller_name, v.is_subscribe_and_save, v.product_url, v.checked_at],
+    `with snap as (
+       insert into price_snapshots (item_id, store, price_aud, unit_price, unit_label, in_stock,
+         seller_name, is_subscribe_and_save, product_url, checked_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *
+     ), fill as (
+       update items set image_url = $11::text, updated_at = now()
+       where id = $1 and image_url is null and $11::text is not null
+     )
+     select * from snap`,
+    [item.id, v.store, v.price_aud, v.unit_price, v.unit_label, v.in_stock, v.seller_name, v.is_subscribe_and_save, v.product_url, v.checked_at, v.image_url],
   )
   return { ok: true, snapshot: rowToSnapshot(inserted.rows[0]) }
 }
@@ -295,6 +306,7 @@ export async function getDeals(db) {
       item_id: item.id,
       name: item.name,
       category: item.category,
+      image_url: item.image_url,
       stock_status: item.stock_status,
       unit_label: item.unit_label,
       target_unit_price: item.target_unit_price,
@@ -340,6 +352,7 @@ export async function getRestockQueue(db) {
     item_id: item.id,
     name: item.name,
     category: item.category,
+    image_url: item.image_url,
     reason,
     stock_status: item.stock_status,
     pack_count: item.pack_count,
@@ -456,23 +469,31 @@ export async function crewStock(db, body) {
   return { updated: count('updated'), created: count('created'), rejected: count('rejected'), results }
 }
 
+// Atomic fill-only-when-empty: the condition lives in the UPDATE, not in a prior read.
+async function fillImage(db, id, imageUrl) {
+  await db.query('update items set image_url = $2, updated_at = now() where id = $1 and image_url is null', [id, imageUrl])
+}
+
 async function applyStockRow(db, row) {
   const rejected = (reason, message, errors) => ({ status: 'rejected', reason, message, ...(errors ? { errors } : {}) })
   if (!row || typeof row !== 'object' || Array.isArray(row)) return rejected('invalid_row', 'Row must be an object')
   if (!hasIdentifier(row)) return rejected('missing_identifier', 'Row needs item_id or name')
 
   const fields = {}
-  for (const key of ['stock_status', 'pack_count', 'category']) if (row[key] !== undefined) fields[key] = row[key]
+  for (const key of ['stock_status', 'pack_count', 'category', 'image_url']) if (row[key] !== undefined) fields[key] = row[key]
   if (row.stock_status === undefined && row.pack_count === undefined) {
     return rejected('nothing_to_update', 'Row needs stock_status or pack_count')
   }
   const checked = validateItemInput(fields, { partial: true })
   if (!checked.ok) return rejected('validation_failed', 'Row is not valid', checked.errors)
 
+  // The photo is only ever filled in, never overwritten, so it stays out of the plain update.
+  const { image_url: imageUrl, ...plain } = checked.value
   const existing = await resolveItem(db, row)
   if (existing) {
-    const updated = await updateItem(db, existing.id, checked.value)
-    return { status: 'updated', item: updated }
+    const updated = await updateItem(db, existing.id, plain)
+    if (imageUrl) await fillImage(db, existing.id, imageUrl)
+    return { status: 'updated', item: (await getItem(db, existing.id)) ?? updated }
   }
   if (typeof row.item_id === 'string' && row.item_id) {
     return rejected('unknown_item', `No item with id ${row.item_id}`)

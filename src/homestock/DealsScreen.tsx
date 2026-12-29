@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { homeStockApi, type Deal } from './api.ts'
 import { formatUnitPrice, safeUrl, timeAgo } from './format.ts'
+import { ItemImage } from './ItemImage.tsx'
 
 export function DealsScreen() {
   const [deals, setDeals] = useState<Deal[] | null>(null)
@@ -68,6 +69,7 @@ function DealCard({ deal }: { deal: Deal }) {
   return (
     <li className="hs-card" data-hit={deal.target_beaten}>
       <div className="hs-card-top">
+        <ItemImage url={deal.image_url} name={deal.name} category={deal.category} size={48} />
         <div className="hs-card-text">
           <h2>{deal.name}</h2>
           <p className="hs-kicker">{deal.category}</p>

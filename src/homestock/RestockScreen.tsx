@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { homeStockApi, type Restock, type RestockEntry } from './api.ts'
 import { formatMoney, formatUnitPrice, reasonLabel, safeUrl } from './format.ts'
+import { ItemImage } from './ItemImage.tsx'
 
 interface Props {
   onError: (message: string) => void
@@ -122,6 +123,7 @@ export function RestockScreen({ onError }: Props) {
                 <ul>
                   {basket.items.map((entry) => (
                     <li key={entry.item_id} className="hs-basket-row">
+                      <ItemImage url={entry.image_url} name={entry.name} category={entry.category} size={56} />
                       <div className="hs-card-text">
                         <p className="hs-row-name">{entry.name}</p>
                         <p className="hs-meta">
@@ -159,6 +161,7 @@ function StockUpCard(props: { entry: RestockEntry; busy: boolean; onApprove: () 
   return (
     <li className="hs-card" data-hit={entry.reason === 'target_price_hit' || entry.reason === 'both'}>
       <div className="hs-card-top">
+        <ItemImage url={entry.image_url} name={entry.name} category={entry.category} size={56} />
         <div className="hs-card-text">
           <h2>{entry.name}</h2>
           <p className="hs-reason">{reasonLabel(entry.reason)}</p>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CATEGORIES, homeStockApi, type Item, type StockStatus } from './api.ts'
+import { ItemImage } from './ItemImage.tsx'
 import { QuickAddSheet } from './QuickAddSheet.tsx'
 
 const STATUSES: { value: StockStatus; label: string }[] = [
@@ -124,6 +125,7 @@ export function StockScreen({ onError }: Props) {
         {visible.map((item) => (
           <li key={item.id} className="hs-card" data-status={item.stock_status}>
             <div className="hs-card-top">
+              <ItemImage url={item.image_url} name={item.name} category={item.category} size={56} />
               <div className="hs-card-text">
                 <h2>{item.name}</h2>
                 {item.preferred_brand_size ? <p className="hs-meta">{item.preferred_brand_size}</p> : null}

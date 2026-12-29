@@ -1,3 +1,4 @@
+import { DEMO_IMAGES, demoId, slugify } from './demo-images.mjs'
 import { insertItem } from './service.mjs'
 
 // Demo data for the Home Stock tables only. It never touches pantry_items.
@@ -100,11 +101,10 @@ const DEMO_ITEMS = [
   },
 ]
 
-const slugify = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-
 async function insertDemoItem(db, demo) {
-  const id = `demo_${slugify(demo.name)}`
-  const { shops, ...fields } = demo
+  const id = demoId(demo.name)
+  const { shops, ...rest } = demo
+  const fields = { ...rest, image_url: DEMO_IMAGES[demo.name] ?? null }
   const item = await insertItem(db, fields, { id, isDemo: true })
   if (!item) return false // already there from an earlier boot
   for (const [offset, s] of shops.entries()) {

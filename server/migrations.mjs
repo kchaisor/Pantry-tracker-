@@ -6,6 +6,22 @@
 // migrations/001_pantry_items.sql stays on disk as a readable copy; a test keeps
 // it identical to the inline text below.
 
+import { DEMO_IMAGES, demoId } from './homestock/demo-images.mjs'
+
+const sqlText = (value) => `'${String(value).replace(/'/g, "''")}'`
+
+// One-time backfill: demo rows still without a photo get their store photo. It runs
+// once (migrations are recorded), so it never restores an image a user cleared later,
+// and it only updates rows, so deleted demo rows stay deleted.
+const DEMO_IMAGE_BACKFILL = `UPDATE items SET image_url = CASE id
+${Object.entries(DEMO_IMAGES)
+  .map(([name, url]) => `  WHEN ${sqlText(demoId(name))} THEN ${sqlText(url)}`)
+  .join('\n')}
+  END
+WHERE is_demo AND image_url IS NULL AND id IN (${Object.keys(DEMO_IMAGES)
+  .map((name) => sqlText(demoId(name)))
+  .join(', ')})`
+
 export const MIGRATIONS = [
   {
     name: '001_pantry_items.sql',
@@ -76,6 +92,14 @@ CREATE TABLE IF NOT EXISTS price_snapshots (
 );
 
 CREATE INDEX IF NOT EXISTS idx_price_snapshots_item_checked ON price_snapshots (item_id, checked_at DESC)
+`,
+  },
+  {
+    // Product photo per item (nullable https URL), plus the one-time demo backfill.
+    name: '003_item_image_url.sql',
+    sql: `ALTER TABLE items ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+${DEMO_IMAGE_BACKFILL}
 `,
   },
 ]

@@ -25,6 +25,8 @@ Run 1 (backend, data model, API, crew endpoints, tests) and Run 2 (the three mob
 - [x] Run 2: demo links are real store search URLs (regression test)
 - [x] Run 2: `src/homestock/format.test.ts` (price, time, reason and link helpers)
 
+- [x] 29 Dec 2026: product photos (see "Product photos" below): `items.image_url`, crew fill-only-when-empty, real store photos for the 13 demo items, thumbnails on every card
+
 ## Screens (hosted build only)
 
 `src/main.tsx` renders `src/homestock/HomeStockApp.tsx` only when `import.meta.env.VITE_HOSTED === 'true'` (the Grok Build / Next deploy). The GitHub Pages PWA (`GITHUB_PAGES=true`, `VITE_HOSTED` unset) keeps the pantry UI and the Home Stock code is not in its bundle. Mobile first (checked at 390x844, no horizontal scroll), 44px minimum tap targets, safe-area insets, fixed bottom tab bar: **Stock, Deals, Restock**. Styles are `src/homestock/homestock.css`, every class prefixed `hs-`.
@@ -54,6 +56,7 @@ Migrations are inline strings in `server/migrations.mjs` (the runtime never read
 | preferred_brand_size | text | e.g. "Huggies Ultra Dry size 4, 112" |
 | target_unit_price | numeric null | `>= 0` |
 | unit_label | text | e.g. `$/nappy`, `$/roll`, `$/100g` |
+| image_url | text null | product photo: `null` or an absolute `https` URL, at most 2048 characters (migration `003`) |
 | order_mode | text | `stock_up_now` or `store_basket` (default) |
 | preferred_stores | text[] | canonical names, e.g. `Coles` |
 | last_restocked_at | timestamptz null | set by "restocked" |
@@ -124,7 +127,7 @@ All JSON. Entity fields are `snake_case`; `packDelta` and the restock response k
 { "updates": [ { "item_id": "...", "name": "...", "stock_status": "low", "pack_count": 2, "category": "Household" } ] }
 ```
 
-Match by `item_id`, else case-insensitive `name`. Each row needs `stock_status` and/or `pack_count` (absolute). An unknown name is created only when the row has a valid `category` (then `stock_status` is applied; other fields take defaults); otherwise it is reported as `unknown_item` and nothing is created. Response: `{ ok, updated, created, rejected, results: [{ index, status: updated|created|rejected, item?, reason?, message? }] }`. Row reasons: `invalid_row`, `missing_identifier`, `nothing_to_update`, `validation_failed`, `unknown_item`, `duplicate_name`.
+Match by `item_id`, else case-insensitive `name`. Each row needs `stock_status` and/or `pack_count` (absolute). A row may also carry `image_url`: it fills the item's photo only while the item has none (one conditional `UPDATE ... WHERE image_url IS NULL`), never overwrites one, and is set on items the row creates. An invalid `image_url` rejects the row (`validation_failed`) before anything changes. An unknown name is created only when the row has a valid `category` (then `stock_status` is applied; other fields take defaults); otherwise it is reported as `unknown_item` and nothing is created. Response: `{ ok, updated, created, rejected, results: [{ index, status: updated|created|rejected, item?, reason?, message? }] }`. Row reasons: `invalid_row`, `missing_identifier`, `nothing_to_update`, `validation_failed`, `unknown_item`, `duplicate_name`.
 
 **`POST /api/crew/prices`** (max 500 rows)
 
@@ -133,7 +136,7 @@ Match by `item_id`, else case-insensitive `name`. Each row needs `stock_status` 
                    "in_stock": true, "seller_name": "Amazon AU", "is_subscribe_and_save": false, "product_url": "https://..." } ] }
 ```
 
-Item is matched by `item_id` or exact (case-insensitive) `name`. Response: `{ ok, accepted, rejected, results: [{ index, status, snapshot_id? | reason, reasons, message }], deal_flags: [{ item_id, name, store, unit_price, unit_label, target_unit_price, product_url }] }`. `deal_flags` lists items whose target became beaten by this batch (not ones already beaten). A batch with rejections still returns 200.
+Item is matched by `item_id` or exact (case-insensitive) `name`. A snapshot may also carry `image_url` (same rule as above: fill only when empty, in the same statement as the snapshot insert). An invalid `image_url` rejects the snapshot with `invalid_field`, and any rejected snapshot leaves the image alone. Response: `{ ok, accepted, rejected, results: [{ index, status, snapshot_id? | reason, reasons, message }], deal_flags: [{ item_id, name, store, unit_price, unit_label, target_unit_price, product_url }] }`. `deal_flags` lists items whose target became beaten by this batch (not ones already beaten). A batch with rejections still returns 200.
 
 ## Compatibility with the old pantry UI
 
@@ -145,6 +148,39 @@ The hosted pantry UI used `GET/PUT /api/items`, `POST /api/items/replace` and `D
 - `DELETE /api/items/:id` deletes a Home Stock item; if no such Home Stock id exists it soft-deletes the pantry row (so an old cached client still works).
 - An old cached client calling `GET /api/items` now receives Home Stock items and will show an empty pantry until reloaded.
 - The sheet import (GET only) still seeds `pantry_items` once. It runs lazily for pantry routes only, so a failed import cannot take Home Stock down. Nothing writes to the Google Sheet.
+
+## Product photos
+
+On 29 Dec 2026 Kelvin asked, "Ok the app need images of the products please", and approved adding real store product photos.
+
+- **Field.** `items.image_url` (nullable text). `GET/POST/PATCH /api/items` carry it; `GET /api/deals` and `GET /api/restock` (Stock-Up Now and Store Baskets entries) return it too. Valid: `null` or an absolute `https` URL of at most 2048 characters, no spaces, no embedded login. Anything else (including `""` and `http://`) is `400 validation_failed` with `errors[].field = "image_url"`. Clear a photo with `PATCH { image_url: null }`.
+- **Migration `003_item_image_url`** is inline in `server/migrations.mjs` (no `.sql` read at runtime): `ALTER TABLE items ADD COLUMN IF NOT EXISTS image_url TEXT`, then a one-time backfill of the demo photos for `is_demo` rows whose `image_url` is still null. Migrations are recorded, so it runs once: a photo a user clears later is not restored on the next boot, and demo rows that were deleted are not recreated (the backfill only updates rows). A fresh database gets the photos from the seed. The URLs live in `server/homestock/demo-images.mjs`, shared by the seed and the migration.
+- **Crew.** `POST /api/crew/stock` and `POST /api/crew/prices` accept optional `image_url` per row (see Crew contract). Fill only when empty; existing requests without it behave as before. `POST /api/items/:id/snapshots` accepts and fills it the same way.
+- **UI.** A square thumbnail at the left of every Stock card and Restock card (56px, including Store Baskets rows) and every Deals card (48px). Light neutral tile, `object-fit: contain`, `loading="lazy"`, `alt` = item name, `width`/`height` set. A missing, invalid or failed image shows a category icon (six simple inline SVGs, `role="img"`, labelled "<category> (no photo)"). The Add item sheet has an optional "Photo URL" field sent as `image_url` (https only). On phones up to 480px wide, Stock item names span the width beside the thumbnail, with the category and pack counter below the name. 390x844, no horizontal scroll, Deals prices stay 21px on one line, 44px tap targets, Cabinet Grotesk + Satoshi.
+- **Check.** A test asserts that every demo image is an existing bundled asset under `/homestock-photos/` (or an https URL on an allowed host) and is carried by the migration.
+- **Hosting.** All 13 demo photos are self-hosted 256x256 WebP files in `public/homestock-photos/`, trimmed of excess white margin. Each source URL returned HTTP 200 with an image content-type when requested with a cross-origin Referer, but three failed when loaded by the browser (Finish, OMO, Colgate), so all are bundled. The GitHub Pages build excludes this folder. API writes still accept only https URLs or null.
+
+### Demo photo sources
+
+All 13 are real store product photos. "Photo" is what the picture shows.
+
+| Demo item | Photo | Source image URL | Bundled asset | Source page |
+| --- | --- | --- | --- | --- |
+| Rolled oats (Uncle Tobys 1 kg) | Uncle Tobys Rolled Oats Traditional 1kg | https://www.bananablue.com.au/images/product/9310060011030_1.jpg | `/homestock-photos/rolled-oats-uncle-tobys-1-kg.webp` | https://www.adelaidesfinest.com.au/product/11136/uncle-tobys-rolled-oats-traditional-1kg |
+| Spaghetti (San Remo 500 g) | San Remo Spaghetti No 5 500g | https://cdn.productimages.coles.com.au/productimages/2/206196.jpg | `/homestock-photos/spaghetti-san-remo-500-g.webp` | https://www.coles.com.au/product/206196 |
+| Full cream milk 2 L | Coles Full Cream Milk 2L | https://cdn.productimages.coles.com.au/productimages/4/439693.jpg | `/homestock-photos/full-cream-milk-2-l.webp` | https://www.coles.com.au/product/439693 |
+| Free range eggs 12 pack | Sunrise Free Range Eggs 12 Pack 700g | https://cdn.productimages.coles.com.au/productimages/6/6339534.jpg | `/homestock-photos/free-range-eggs-12-pack.webp` | https://www.coles.com.au/product/6339534 |
+| Frozen peas 1 kg | Coles Frozen Garden Peas 1kg | https://cdn.productimages.coles.com.au/productimages/9/9054790.jpg | `/homestock-photos/frozen-peas-1-kg.webp` | https://www.coles.com.au/product/9054790 |
+| Quilton toilet paper 48 pack | Quilton 3 Ply Toilet Tissue White 48 Pack | https://www.mitre10.com.au/media/catalog/product/7/4/7425275-0.jpg?optimize=high&fit=bounds&height=340&width=340&canvas=340:340 | `/homestock-photos/quilton-toilet-paper-48-pack.webp` | https://www.mitre10.com.au/quilton-3-ply-toilet-tissue-white-48-pack-7425275 |
+| Colgate Total toothpaste 110 g | Colgate Total Mint Stripe Toothpaste 110g | https://www.chemistoutlet.com.au/image/cache/catalog/products/21503-600x600.jpg | `/homestock-photos/colgate-total-toothpaste-110-g.webp` | https://www.chemistoutlet.com.au/colgate-total-mint-stripe-toothpaste-110g |
+| Huggies Ultra Dry nappies size 4 (112) | Huggies Ultra Dry Nappies Boys Size 4 (10-15kg) **108** Pack | https://cdn.productimages.coles.com.au/productimages/4/4315455.jpg | `/homestock-photos/huggies-ultra-dry-nappies-size-4-112.webp` | https://www.coles.com.au/product/huggies-ultra-dry-nappies-boys-size-4-(10-15kg)-108-pack-4315455 |
+| Huggies baby wipes 3 x 80 | Huggies Baby Wipes Fragrance Free 80 Wipes Per Pack 3 Pack | https://cdn.metcash.media/image/upload/w_1500,h_1500,c_pad,b_auto/igashop/images/889996.jpg | `/homestock-photos/huggies-baby-wipes-3-x-80.webp` | https://www.igashop.com.au/product/huggies-baby-wipes-fragrance-free-80-wipes-per-pack-889996 |
+| Finish Quantum dishwasher tabs 80 | Finish Quantum All In One Dishwasher Tablets Lemon 80 tabs | https://mcgrocer.com/cdn/shop/files/9e6efde7d804c8e277db02c3e68aa5447fe74784759d2410ccb1c52d17091469.jpg?v=1791846482 | `/homestock-photos/finish-quantum-dishwasher-tabs-80.webp` | https://mcgrocer.com/products/finish-quantum-all-in-one-dishwasher-tablets-lemon-80-tabs-m202606712 |
+| OMO laundry liquid 4 L | OMO Ultimate Liquid Laundry Detergent 4L | https://cdn0.woolworths.media/content/wowproductimages/large/396944.jpg | `/homestock-photos/omo-laundry-liquid-4-l.webp` | https://www.woolworths.com.au/shop/productdetails/396944/omo-ultimate-liquid-laundry-detergent |
+| Glad kitchen tidy bin bags 50 | Glad Small Kitchen Tidy Bags 50 Pack | https://cdn.metcash.media/image/upload/w_1500,h_1500,c_pad,b_auto/igashop/images/497647.jpg | `/homestock-photos/glad-kitchen-tidy-bin-bags-50.webp` | https://www.igashop.com.au/product/glad-small-kitchen-tidy-bags-497647 |
+| Energizer AAA batteries 24 pack | Energizer Max AAA 24 Battery Pack | https://www.jbhifi.com.au/cdn/shop/products/336049-Product-0-I-638216954405202722.jpg?height=630&pad_color=ffffff&v=1686098704&width=1200 | `/homestock-photos/energizer-aaa-batteries-24-pack.webp` | https://www.jbhifi.com.au/products/energizer-max-aaa-24-battery-pack |
+
+**Huggies pack-size discrepancy.** The demo item (and its made-up prices and `$/nappy` unit price) is the 112-nappy pack, but no 112 pack was found. The photo is the same product and size (Ultra Dry, Boys, Size 4, 10-15kg) in the 108 pack at Coles. The item name and demo prices were not changed, so the picture's pack count (108) differs from the item's (112).
 
 ## Typography (hosted build only)
 
@@ -162,7 +198,7 @@ Added 28 Dec 2026 after Kelvin asked to try different fonts. Pairing: **Cabinet 
 
 ## Tests
 
-`npm test` runs vitest (`src/**/*.test.ts` and `server/**/*.test.mjs`), the gas-merge check and the expiry screenshot check. Home Stock tests cover validation, the three snapshot rejections, queue reasons, deals, basket grouping and subtotals, pack counter, approve, crew endpoints and token handling, demo seed, route compatibility, and migrations without a migrations directory.
+`npm test` runs vitest (`src/**/*.test.ts` and `server/**/*.test.mjs`), the gas-merge check and the expiry screenshot check. Home Stock tests cover validation, the three snapshot rejections, queue reasons, deals, basket grouping and subtotals, pack counter, approve, crew endpoints and token handling, demo seed, route compatibility, and migrations without a migrations directory. Photo tests (`server/homestock/images.test.mjs`, `src/homestock/itemImage.test.ts`): `image_url` validation, items/deals/restock output, migration `003` on an existing database (column added, demo rows backfilled, user rows untouched, cleared images and deleted demo rows not restored), crew fill-only-when-empty for both endpoints (including rejected snapshots leaving the image alone), the demo-host check, and the placeholder fallback.
 
 ## Open questions
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CATEGORIES, homeStockApi, type NewItem, type OrderMode } from './api.ts'
+import { safeImageUrl } from './format.ts'
 
 const STORE_CHOICES = ['Coles', 'Woolworths', 'Amazon AU', 'Chemist Warehouse', 'Big W', 'eBay']
 
@@ -14,6 +15,7 @@ export function QuickAddSheet({ onClose, onCreated }: Props) {
   const [packs, setPacks] = useState('')
   const [unit, setUnit] = useState('')
   const [target, setTarget] = useState('')
+  const [photo, setPhoto] = useState('')
   const [mode, setMode] = useState<OrderMode>('store_basket')
   const [stores, setStores] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -28,7 +30,12 @@ export function QuickAddSheet({ onClose, onCreated }: Props) {
       setError('Give the item a name.')
       return
     }
+    if (photo.trim() !== '' && (safeImageUrl(photo.trim()) === null || !/^https:\/\//i.test(photo.trim()))) {
+      setError('Photo URL must be a full https:// link.')
+      return
+    }
     const draft: NewItem = { name: name.trim(), category, order_mode: mode, preferred_stores: stores }
+    if (photo.trim() !== '') draft.image_url = photo.trim()
     if (packs.trim() !== '') draft.pack_count = Number(packs)
     if (unit.trim() !== '') draft.unit_label = unit.trim()
     if (target.trim() !== '') draft.target_unit_price = Number(target)
@@ -85,6 +92,20 @@ export function QuickAddSheet({ onClose, onCreated }: Props) {
         <label className="hs-field">
           <span>Target unit price ($)</span>
           <input inputMode="decimal" value={target} placeholder="0.38" onChange={(e) => setTarget(e.target.value)} />
+        </label>
+
+        <label className="hs-field">
+          <span>Photo URL (optional)</span>
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={photo}
+            placeholder="https://…"
+            onChange={(e) => setPhoto(e.target.value)}
+          />
         </label>
 
         <fieldset className="hs-field">

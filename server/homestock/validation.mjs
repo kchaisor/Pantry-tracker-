@@ -89,6 +89,32 @@ function textField(errors, field, value, { required = false, max = 200 } = {}) {
   return trimmed
 }
 
+export const MAX_IMAGE_URL_LENGTH = 2048
+
+/**
+ * Item photo: null, or an absolute https URL of at most 2048 characters (no
+ * spaces, no embedded credentials). Returns { ok, value } or { ok:false, message }.
+ * Blank text is rejected, so clearing a photo is an explicit null.
+ */
+export function checkImageUrl(value) {
+  if (value === null) return { ok: true, value: null }
+  if (typeof value !== 'string') return { ok: false, message: 'image_url must be an https URL or null' }
+  const text = value.trim()
+  if (text.length > MAX_IMAGE_URL_LENGTH) {
+    return { ok: false, message: `image_url is longer than ${MAX_IMAGE_URL_LENGTH} characters` }
+  }
+  let parsed
+  try {
+    parsed = new URL(text)
+  } catch {
+    return { ok: false, message: 'image_url must be an absolute https URL' }
+  }
+  if (parsed.protocol !== 'https:' || !parsed.hostname || /\s/.test(text) || parsed.username || parsed.password) {
+    return { ok: false, message: 'image_url must be an absolute https URL' }
+  }
+  return { ok: true, value: text }
+}
+
 function nonNegativeNumber(errors, field, value, { nullable = false } = {}) {
   if (value === null && nullable) return null
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -143,6 +169,13 @@ export function validateItemInput(body, { partial = false } = {}) {
 
   const unit = textField(errors, 'unit_label', pick(body, 'unit_label', 'unitLabel'), { max: 40 })
   if (unit !== undefined) value.unit_label = unit
+
+  const image = pick(body, 'image_url', 'imageUrl')
+  if (image !== undefined) {
+    const checked = checkImageUrl(image)
+    if (checked.ok) value.image_url = checked.value
+    else fail(errors, 'image_url', 'invalid', checked.message)
+  }
 
   const mode = pick(body, 'order_mode', 'orderMode')
   if (mode !== undefined) {
@@ -235,6 +268,14 @@ export function validateSnapshotInput(raw, item) {
     }
   }
 
+  const imageRaw = pick(raw, 'image_url', 'imageUrl')
+  let imageUrl = null
+  if (imageRaw !== undefined) {
+    const image = checkImageUrl(imageRaw)
+    if (!image.ok) return reject('invalid_field', image.message, 'image_url')
+    imageUrl = image.value
+  }
+
   const sellerRaw = pick(raw, 'seller_name', 'sellerName')
 
   const reasons = []
@@ -266,6 +307,7 @@ export function validateSnapshotInput(raw, item) {
       is_subscribe_and_save: false,
       product_url: url.trim(),
       checked_at: checkedAt.toISOString(),
+      image_url: imageUrl,
     },
   }
 }
