@@ -39,6 +39,8 @@ import { applyTheme, isStandalone, readThemeMode } from './lib/theme.ts'
 import { readViewMode, writeViewMode, type PantryViewMode } from './lib/viewPrefs.ts'
 import type { AlertPrefs, ItemDraft, RecentItem, SortMode, StockFilter, ThemeMode } from './types.ts'
 
+const hosted = import.meta.env.VITE_HOSTED === 'true'
+
 function readFlag(key: string): boolean {
   try {
     return localStorage.getItem(key) === '1'
@@ -109,6 +111,7 @@ export default function App() {
   const lowItems = useMemo(() => attentionItems(pantry.items), [pantry.items])
 
   const syncLabel = useMemo(() => {
+    if (hosted) return `Database · ${pantry.stats.total} items`
     const { url, lastSyncedAt, lastError } = sheetSync.syncState
     if (!url) return `Synced · ${pantry.stats.total} items`
     if (lastError) return 'Sync error · tap to fix'
@@ -147,7 +150,7 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
-    if (!pantry.ready || fixtureLoaded.current) return
+    if (hosted || !pantry.ready || fixtureLoaded.current) return
     const params = new URLSearchParams(window.location.search)
     if (params.get('fixture') !== 'live') return
     fixtureLoaded.current = true
@@ -572,6 +575,7 @@ export default function App() {
             setAlertPrefs(prefs)
           }}
           onClose={() => setShowSettings(false)}
+          hosted={hosted}
           onReplace={pantry.replaceItems}
           onMerge={pantry.mergeItems}
         />

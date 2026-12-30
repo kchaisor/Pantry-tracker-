@@ -1,5 +1,3 @@
-const TESS_LANG_PATH = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int'
-
 export type TesseractAssetUrls = {
   workerPath: string
   corePath: string
@@ -25,7 +23,7 @@ export function resolveTesseractBrowserAssetUrls(appBase: string, origin: string
   return {
     workerPath: `${dir}/worker.min.js`,
     corePath: dir,
-    langPath: TESS_LANG_PATH,
+    langPath: dir,
   }
 }
 

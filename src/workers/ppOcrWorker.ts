@@ -1,4 +1,5 @@
 import type { PpOcrAssetUrls } from '../lib/expiryOcrAssets.ts'
+import { fetchVerifiedOcrAsset } from '../lib/verifyOcrAsset.ts'
 
 type OrtModule = {
   env: {
@@ -71,11 +72,13 @@ async function ensureSession(assets: PpOcrAssetUrls): Promise<void> {
     'ort-wasm-simd-threaded.wasm': assets.ortWasm,
     'ort-wasm-simd-threaded.mjs': assets.ortWasmLoader,
   }
-  const keysRes = await fetch(assets.recKeys)
-  const keysJson = (await keysRes.json()) as { character: string }
+  await fetchVerifiedOcrAsset(assets.ortWasmMjs, 'vendor/ppocr/ort.wasm.min.mjs')
+  await fetchVerifiedOcrAsset(assets.ortWasmLoader, 'vendor/ppocr/ort-wasm-simd-threaded.mjs')
+  await fetchVerifiedOcrAsset(assets.ortWasm, 'vendor/ppocr/ort-wasm-simd-threaded.wasm')
+  const keysBuf = await fetchVerifiedOcrAsset(assets.recKeys, 'vendor/ppocr/rec-keys.json')
+  const keysJson = JSON.parse(new TextDecoder().decode(keysBuf)) as { character: string }
   chars = ['', ...keysJson.character.split('\n'), ' ']
-  const modelRes = await fetch(assets.recModel)
-  const modelBuf = await modelRes.arrayBuffer()
+  const modelBuf = await fetchVerifiedOcrAsset(assets.recModel, 'vendor/ppocr/ch_PP-OCRv3_rec_infer.onnx')
   session = await ort.InferenceSession.create(modelBuf, { executionProviders: ['wasm'] })
 }
 

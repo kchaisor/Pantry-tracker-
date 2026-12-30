@@ -6,6 +6,7 @@ describe('expiry OCR asset URLs', () => {
     const urls = resolveTesseractBrowserAssetUrls('/Pantry-tracker-/', 'https://kchaisor.github.io')
     expect(urls.workerPath).toBe('https://kchaisor.github.io/Pantry-tracker-/vendor/tesseract/worker.min.js')
     expect(urls.corePath).toBe('https://kchaisor.github.io/Pantry-tracker-/vendor/tesseract')
+    expect(urls.langPath).toBe('https://kchaisor.github.io/Pantry-tracker-/vendor/tesseract')
   })
 
   it('resolves PP-OCR vendor paths under GitHub Pages base', () => {
