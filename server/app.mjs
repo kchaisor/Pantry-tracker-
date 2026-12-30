@@ -5,6 +5,7 @@ import { applyMigrations, openDatabase } from './db.mjs'
 import { json, readJson } from './http.mjs'
 import { handleHomeStockApi } from './homestock/api.mjs'
 import { seedDemoIfNeeded } from './homestock/seed.mjs'
+import { requireViewer } from './viewer.mjs'
 
 let databasePromise = null
 let readyPromise = null
@@ -222,6 +223,9 @@ export async function handleApi(request) {
   const url = new URL(request.url)
   const path = url.pathname.replace(/\/$/, '') || '/'
   if (!path.startsWith('/api/')) return null
+
+  const viewer = await requireViewer(request)
+  if (viewer instanceof Response) return viewer
 
   try {
     // Old pantry UI: /api/pantry/items... is the same as the old /api/items...
