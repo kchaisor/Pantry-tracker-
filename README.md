@@ -39,13 +39,13 @@ Camera is optional. **Type the numbers** or **Use a photo** if the live view fai
 
 ### iPhone camera permission
 
-HTTPS is required (GitHub Pages already is). The first Scan tap shows a short “why” screen, then Safari’s Allow / Don’t Allow prompt.
+HTTPS is required (the hosted Home Stock app already is). The first Scan tap shows a short “why” screen, then Safari’s Allow / Don’t Allow prompt.
 
 - Allow: the live view starts. Later visits skip the prompt.
 - Don’t Allow: Pantry says so and offers retry plus typing the digits.
 - To turn the camera back on after Don’t Allow:
   - Home Screen app: **Settings → Pantry → Camera → Allow**
-  - Safari tab: **Settings → Safari → Camera** (or the site settings for `kchaisor.github.io`)
+  - Safari tab: **Settings → Safari → Camera** (or the site settings for `pantry-tracker.apps.grok.bot`)
 - Then open Scan and tap **Try camera again**.
 
 Hold the barcode in the box with decent light. 1D grocery codes need to be reasonably large in the frame. Nothing from the camera is uploaded. A new item may request a product name from Open Food Facts; that is network-only and fails silently if you are offline.
@@ -113,27 +113,13 @@ On iPhone, export uses the share sheet when it can, so you can save to Files or 
 
 Safari can erase website data after unused time, especially if Pantry is **not** on the Home Screen. There is no cloud copy. Export JSON regularly, keep the file in Files/iCloud, and open the Home Screen app now and then so Safari is less likely to treat it as abandoned.
 
-## Live site (GitHub Pages)
+## Live site (Home Stock)
 
-After this repo is merged to `main` and Pages is enabled, the app is at:
+Home Stock is the private app at:
 
-**https://kchaisor.github.io/Pantry-tracker-/**
+**https://pantry-tracker.apps.grok.bot**
 
-The repository name ends with a hyphen (`Pantry-tracker-`). That hyphen is part of the URL.
-
-### One-time setup (required)
-
-GitHub does not start Pages until a repo admin picks the Actions source:
-
-1. Open the repo on GitHub → **Settings** → **Pages**
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**
-3. Save. The next push to `main` (or **Actions** → **Deploy GitHub Pages** → **Run workflow**) publishes `dist/`.
-
-If the URL 404s after merge, this toggle is usually still set to “Deploy from a branch”.
-
-A GitHub Actions workflow (`.github/workflows/pages.yml`) builds with `GITHUB_PAGES=true` so Vite uses the project base `/Pantry-tracker-/`, then deploys `dist/` with `upload-pages-artifact` + `deploy-pages`. Pull requests run the same production build (no deploy) so the Pages prefix stays green.
-
-Local `npm run dev` and `npm run build` still use `/` and are unchanged.
+It publishes from `grok-build-test`. The former GitHub Pages app is retired. Sheet product thumbnails are hosted at **https://homestock-thumbs.vercel.app/thumbs/**. A fresh database starts from the bundled `public/fixtures/pantry-live-items.json`, unless `PANTRY_SHEET_GET_URL` is set.
 
 ## Local development
 
@@ -155,7 +141,7 @@ npm run preview
 
 That local production build uses `base: '/'` (same as `npm run dev`). `dist/` is a static site you can host anywhere that serves HTTPS.
 
-To build the same way GitHub Pages does (prefixed assets):
+To build the original pantry UI with prefixed assets:
 
 ```bash
 npm run build:pages
@@ -177,10 +163,10 @@ npm run icons
 
 Safari can install this as a Home Screen app. **HTTPS is required** (a raw LAN IP does not count).
 
-### Option A — GitHub Pages (no PC after merge)
+### Option A — Home Stock
 
-1. Enable Pages once (see [One-time setup](#one-time-setup-required) above) and wait for the `Deploy GitHub Pages` workflow on `main` to finish.
-2. On the iPhone, open **https://kchaisor.github.io/Pantry-tracker-/** in **Safari** (not Chrome).
+1. Sign in to the private Home Stock app.
+2. On the iPhone, open **https://pantry-tracker.apps.grok.bot** in **Safari** (not Chrome).
 3. Tap **Share** → **Add to Home Screen**.
 4. Keep the name **Pantry**, then tap **Add**.
 5. Open it from the Home Screen. It launches full-screen, without Safari chrome.

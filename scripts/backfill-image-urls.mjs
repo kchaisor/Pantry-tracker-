@@ -6,7 +6,7 @@
  *   node scripts/backfill-image-urls.mjs
  *   node scripts/backfill-image-urls.mjs path/to/items-export.json
  *
- * Set PANTRY_THUMB_BASE to match your deployed app (default: GitHub Pages path).
+ * Set PANTRY_THUMB_BASE to match your deployed app (default: https://homestock-thumbs.vercel.app/thumbs/).
  * To apply on a sheet, use Apps Script → Run → backfillImageUrls() in Code.gs on a copy first.
  */
 
@@ -20,7 +20,7 @@ const catalogSource = readFileSync(join(root, 'src/lib/thumbnailCatalog.ts'), 'u
 
 const THUMB_BASE =
   process.env.PANTRY_THUMB_BASE?.replace(/\/?$/, '/') ||
-  'https://kchaisor.github.io/Pantry-tracker-/thumbs/'
+  'https://homestock-thumbs.vercel.app/thumbs/'
 
 function parseRecordMap(exportName) {
   const marker = `export const ${exportName}`

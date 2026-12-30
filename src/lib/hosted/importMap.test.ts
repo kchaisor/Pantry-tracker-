@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { fetchSheetPayload, mapSheetPayload, SheetImportError } from './importMap.ts'
-import { PUBLIC_SHEET_GET_URL, SHEET_GET_METHOD } from './sheetSource.ts'
+import { fetchSheetPayload, importSheetItems, mapSheetPayload, SheetImportError } from './importMap.ts'
+import fixture from '../../../public/fixtures/pantry-live-items.json' with { type: 'json' }
+import { SHEET_GET_METHOD } from './sheetSource.ts'
+
+const REMOTE_SHEET_URL = 'https://example.com/items.json'
 
 const row = {
   id: 'item-1',
@@ -16,7 +19,7 @@ const row = {
   updatedAt: 20,
   deleted: false,
   brand: 'Three Crabs',
-  image_url: 'https://kchaisor.github.io/Pantry-tracker-/thumbs/fish.jpg',
+  image_url: 'https://homestock-thumbs.vercel.app/thumbs/fish.jpg',
 }
 
 describe('sheet import mapping', () => {
@@ -27,7 +30,7 @@ describe('sheet import mapping', () => {
       id: 'item-1',
       name: 'Fish sauce',
       brand: 'Three Crabs',
-      imageUrl: 'https://kchaisor.github.io/Pantry-tracker-/thumbs/fish.jpg',
+      imageUrl: 'https://homestock-thumbs.vercel.app/thumbs/fish.jpg',
       quantity: 50,
       unit: 'ml',
       barcode: '0012345678905',
@@ -57,8 +60,41 @@ describe('sheet import mapping', () => {
       return new Response(JSON.stringify({ ok: true, items: [row] }), { status: 200 })
     }) as typeof fetch
 
-    const body = await fetchSheetPayload(PUBLIC_SHEET_GET_URL, fetchImpl)
-    expect(calls).toEqual([{ url: PUBLIC_SHEET_GET_URL, method: SHEET_GET_METHOD }])
+    const body = await fetchSheetPayload(REMOTE_SHEET_URL, fetchImpl)
+    expect(calls).toEqual([{ url: REMOTE_SHEET_URL, method: SHEET_GET_METHOD }])
     expect(mapSheetPayload(body).items[0]?.brand).toBe('Three Crabs')
+  })
+
+  it('imports the bundled fixture by default without a network request', async () => {
+    const noFetch = (async () => {
+      throw new Error('default import must not fetch')
+    }) as typeof fetch
+    const expected = mapSheetPayload(fixture)
+    expect(expected.sourceCount).toBeGreaterThan(0)
+    expect(expected.items.length).toBeGreaterThan(0)
+    // Items whose fixture id is not a UUID get a new id during normalisation.
+    const withoutIds = (m: typeof expected) => ({
+      sourceCount: m.sourceCount,
+      items: m.items.map(({ id: _id, ...item }) => item),
+    })
+    const calls: string[] = []
+    const tracked = (async (url: string) => {
+      calls.push(url)
+      return noFetch(url)
+    }) as typeof fetch
+    expect(withoutIds(await importSheetItems(undefined, tracked))).toEqual(withoutIds(expected))
+    expect(withoutIds(await importSheetItems('  ', tracked))).toEqual(withoutIds(expected))
+    expect(calls).toEqual([])
+  })
+
+  it('still reads an explicit override with GET', async () => {
+    const calls: Array<{ url: string; method: string }> = []
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? '' })
+      return new Response(JSON.stringify({ ok: true, items: [row] }), { status: 200 })
+    }) as typeof fetch
+    const mapped = await importSheetItems(REMOTE_SHEET_URL, fetchImpl)
+    expect(calls).toEqual([{ url: REMOTE_SHEET_URL, method: SHEET_GET_METHOD }])
+    expect(mapped.items[0]?.id).toBe('item-1')
   })
 })
