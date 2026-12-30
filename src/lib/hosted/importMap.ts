@@ -1,6 +1,7 @@
 import { normalizeItem } from '../backup.ts'
 import type { ImportMapping } from './types.ts'
-import { SHEET_GET_METHOD, resolveSheetGetUrl } from './sheetSource.ts'
+import bundledFixture from '../../../public/fixtures/pantry-live-items.json' with { type: 'json' }
+import { BUNDLED_SHEET_SOURCE, SHEET_GET_METHOD, resolveSheetGetUrl } from './sheetSource.ts'
 
 export class SheetImportError extends Error {
   constructor(message: string) {
@@ -51,6 +52,7 @@ export async function importSheetItems(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ImportMapping> {
   const url = resolveSheetGetUrl(overrideUrl)
+  if (url === BUNDLED_SHEET_SOURCE) return mapSheetPayload(structuredClone(bundledFixture))
   const body = await fetchSheetPayload(url, fetchImpl)
   return mapSheetPayload(body)
 }

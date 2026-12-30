@@ -230,3 +230,9 @@ Added 28 Dec 2026 after Kelvin asked to try different fonts. Pairing: **Cabinet 
 - No endpoint yet to clear demo data in one go, and no way to refresh demo URLs on an already-seeded database.
 - The UI has no component tests (no DOM test environment in the repo); it was checked in a browser at 390x844 against the real API and demo data. Pure helpers are unit tested.
 - "Approve" only records a decision. There is still no purchase flow, by design.
+
+## Retired GitHub Pages site (30 December 2026)
+
+- [x] Both image backfill defaults use `https://homestock-thumbs.vercel.app/thumbs/`.
+- [x] A fresh database imports the bundled `public/fixtures/pantry-live-items.json`; `PANTRY_SHEET_GET_URL` still overrides it with a remote GET.
+- [x] `src/lib/retiredPagesUrls.test.ts` fails if the old Pages address appears in `src/`, `scripts/` or `apps-script/`.
