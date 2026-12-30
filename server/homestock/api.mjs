@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { json, readJson } from '../http.mjs'
+import { requireViewer } from '../viewer.mjs'
 import {
   HomeStockError,
   addSnapshot,
@@ -18,8 +19,8 @@ import {
 const digest = (value) => createHash('sha256').update(String(value)).digest()
 
 /**
- * Crew auth. HOME_STOCK_CREW_TOKEN unset: accept (the private app gate is the
- * protection). Set: X-Crew-Token must be present and match, else 401.
+ * Crew auth. The caller must already be a signed-in viewer. HOME_STOCK_CREW_TOKEN
+ * unset: accept that signed-in caller. Set: X-Crew-Token must be present and match, else 401.
  */
 export function checkCrewToken(request, env = process.env) {
   const expected = env.HOME_STOCK_CREW_TOKEN?.trim()
@@ -61,6 +62,9 @@ export async function handleHomeStockApi(request, db, { legacyDelete } = {}) {
   const path = url.pathname.replace(/\/$/, '') || '/'
   const method = request.method
   const match = (pattern) => path.match(pattern)
+
+  const viewer = await requireViewer(request)
+  if (viewer instanceof Response) return viewer
 
   try {
     if (path === '/api/health' && method === 'GET') {
